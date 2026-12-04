@@ -43,6 +43,8 @@ export function qScreen(host) {
   const phaseOf = (qq, el) => {
     const c = qq.cfg, lp = t => (c.au && c.ls > 0 && t >= c.ls * 1000 ? 'vtr' : 'list'), lnext = (t, p) => (p === 'list' && c.au && c.ls > 0 ? c.ls * 1000 - t : 0);
     if (qq.m === 'vtr') return {p: 'vtr', next: 0};
+    if (qq.m === 'judge') return {p: 'judge', next: 0};
+    if (qq.m === 'vend') return {p: 'vend', next: 0};
     if (qq.m === 'list') { const p = lp(el); return {p, next: lnext(el, p)}; }
     if (qq.annI >= 0 && qq.held && el < c.hold * 1000) return {p: 'hold', next: c.hold * 1000 - el};
     if (qq.n > 0 && qq.annI >= qq.n - 1) { const t = el - (qq.held ? c.hold * 1000 : 0), p = lp(t); return {p, next: lnext(t, p)}; }
@@ -78,7 +80,8 @@ export function qScreen(host) {
     void to;
   });
 
-  const runVtr = async (g, c, fade) => {
+  const runVtr = async (g, c, fade, op) => {
+    if (op) { await playItem(op, g, c, fade, false); if (g !== gen) return; fade = c.fx; } // ฉากเปิด VTR แล้วเฟดข้ามเข้า VTR จริง
     const items = q.vtr; if (!items.length) { layer('', fade); return; }
     let i = 0;
     while (g === gen) {
@@ -90,7 +93,7 @@ export function qScreen(host) {
 
   // สุ่มรูปใส่ im ทุก 75ms (ใช้ทั้งตอนวิ่งสุ่มและตอนเฟดดำก่อนขึ้นรูปคนที่ประกาศ ให้วิ่งต่อเนื่องไม่ค้าง)
   const shuffle = (im, pool) => { let last = im.getAttribute('src') || ''; clearInterval(drw); drw = setInterval(() => { let u = pool[Math.floor(Math.random() * pool.length)]; if (pool.length > 1 && u === last) u = pool[(pool.indexOf(u) + 1) % pool.length]; last = u; im.src = u; }, 75); };
-  let lastP = '';
+  let lastP = '', endedTs = -1;
   const run = async (entering) => {
     stop(); const g = gen, c = q.cfg, t0 = Date.now(), el = t0 + off - q.ts, {p, next} = phaseOf(q, el);
     const prev = lastP; lastP = p;
@@ -104,12 +107,18 @@ export function qScreen(host) {
         layer('', c.hf); await sleep(c.hf * 1000 + 80); clearInterval(drw); if (g !== gen) return;
       }
       layer(`<img src="${esc(q.held)}" alt="">`, entering ? c.fi : c.hf);
+    } else if (p === 'judge') { // แนะนำกรรมการ: กดถัดไปเองทีละคน เฟดข้ามกัน
+      const it = (q.jl || [])[Math.min(q.ji, (q.jl || []).length - 1)], fd = entering ? c.fi : c.fx;
+      if (!it) layer('', fd); else if (it.k === 'i') layer(`<img src="${esc(it.u)}" alt="">`, fd); else playItem(it, g, c, fd, true);
+    } else if (p === 'vend') { // ปิด VTR: เฟดข้ามเข้าฉากปิด ค้างครู่หนึ่ง แล้วเฟดดำออก
+      if (q.vc && el < 20000) { await playItem(q.vc, g, c, c.fx, false); if (g !== gen) return; }
+      endedTs = q.ts; exit(); return;
     } else if (p === 'list') {
       layer(listHTML(q), entering ? c.fi : 0.5);
     } else { // vtr: มาจากรายชื่อ/รูป = เฟดดำก่อนแล้วค่อยขึ้น VTR
       let fade = entering ? c.fi : c.fi;
       if (!entering && prev !== 'vtr') { layer('', c.fo); await sleep(c.fo * 1000 + 80); if (g !== gen) return; }
-      runVtr(g, c, fade);
+      runVtr(g, c, fade, q.vo && el < 20000 ? q.vo : null);
     }
     if (next > 0) tmr = setTimeout(() => { if (g === gen) run(false); }, Math.max(0, next - (Date.now() - t0)) + 30);
   };
@@ -128,9 +137,10 @@ export function qScreen(host) {
     async update(q2, sn) {
       if (!q2) { if (on) exit(); return; }
       if (sn) off = sn - Date.now();
-      const sg = JSON.stringify([q2.m, q2.ts, q2.annI, q2.n, q2.held, q2.pool.length, q2.vtr.map(x => x.u + x.sec), q2.list.map(x => x.no), q2.bg, q2.cfg, q2.big]);
+      if (q2.m === 'vend' && (q2.ts === endedTs || Date.now() + off - q2.ts > 40000)) return; // ฉากปิดเล่นจบแล้ว/เก่าเกิน (เช่นรีเฟรชจอ) ไม่ต้องเปิดซ้ำ
+      const sg = JSON.stringify([q2.m, q2.ts, q2.annI, q2.n, q2.held, q2.pool.length, q2.vtr.map(x => x.u + x.sec), q2.list.map(x => x.no), q2.bg, q2.cfg, q2.big, q2.ji, q2.vo && q2.vo.u, q2.vc && q2.vc.u, (q2.jl || []).map(x => x.u)]);
       const same = sg === sig && on; q = q2;
-      q2.pool.forEach(pre); q2.vtr.forEach(x => x.k === 'i' && pre(x.u)); pre(q2.held); pre(q2.bg);
+      q2.pool.forEach(pre); q2.vtr.forEach(x => x.k === 'i' && pre(x.u)); pre(q2.held); pre(q2.bg); [q2.vo, q2.vc, ...(q2.jl || [])].forEach(x => x && x.k === 'i' && pre(x.u));
       if (same) return;
       sig = sg; const v = ++ver;
       if (!on) {

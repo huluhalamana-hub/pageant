@@ -140,7 +140,9 @@ function qVM(p) {
   let list = ann.map(id => byId.get(id)).filter(Boolean).map(c => ({no: c.no, name: c.name, country: c.country}));
   if (cfg.lo === 'az') list = list.slice().sort((a, b) => String(a.country || a.name).localeCompare(String(b.country || b.name), 'en', {sensitivity: 'base'}) || String(a.name).localeCompare(String(b.name), 'en', {sensitivity: 'base'}));
   const bgs = items.filter(x => x.cid === -1 && x.k === 'i'), bg = ((bgs.find(x => x.rid === rid) || bgs[bgs.length - 1]) || {}).u || null;
-  return {m: qv.m, ts: qv.ts || 0, annI: +p.annI, n: ann.length, cfg, pool, held, vtr, list, bg, col: p.col, big: p.big === 'name' ? 'name' : 'country'};
+  const fl = x => ({k: x.k, u: x.u, sec: x.sec}), slot = c => { const l = items.filter(x => x.cid === c); return l.length ? fl(l.reduce((a, x) => x.id > a.id ? x : a)) : null; };
+  const jl = items.filter(x => x.cid === -10).sort((a, b) => a.id - b.id).map(fl); // แนะนำกรรมการ: เรียงตามลำดับที่อัป
+  return {m: qv.m, ts: qv.ts || 0, annI: +p.annI, n: ann.length, cfg, pool, held, vtr, list, bg, col: p.col, big: p.big === 'name' ? 'name' : 'country', vo: slot(-2), vc: slot(-3), jl, ji: Math.max(0, +qv.ji || 0)};
 }
 function buildDisplay0(p, opts) {
   const force = !!(opts && opts.force);
