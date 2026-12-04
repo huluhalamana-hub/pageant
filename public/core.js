@@ -1,5 +1,6 @@
 // แกนคำนวณคะแนน ใช้ร่วมกันทั้งฝั่งเซิร์ฟเวอร์ (worker) และหน้าเว็บ ไฟล์นี้ต้องเหมือนกันทุกตัวอักษร
 export const fmtn = n => String(+Number(n).toFixed(2));
+export const fmt3 = n => Number(n).toFixed(3); // ค่าเฉลี่ยบนจอ: 3 ตำแหน่งเสมอ (เช่น 9.829 / 9.500)
 export const key = (r, c, j) => r + ':' + c + ':' + j;
 export const gs = (p, r, c, j) => p.sc[key(r, c, j)];
 export const gr = (p, r, c) => p.res[r + ':' + c] || {rev: false, votes: null, out: false};
@@ -112,12 +113,12 @@ export function summaryVM(p) {
   const per = Math.max(1, Math.min(20, Math.round(tn(p.sumPer, 10)))), sec = Math.max(0, tn(p.sumSec, 8));
   // POPULAR VOTE = จำนวนโหวตดิบ แสดงเฉยๆ ไม่นำไปคิดคะแนน (โหวตแยกรอบ = รวมโหวตของรอบที่แสดง)
   const pvOf = r => { if (p.vmode !== 'round') return r.c.votes ?? null; const v = show.map(x => gr(p, x.id, r.c.id).votes).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
-  const CC = colsCfg(p, single, n);
+  const nj = single ? n : 0, CC = colsCfg(p, single, nj); // สรุปรวม = ไม่แสดงคะแนนรายกรรมการ · เลือกแยกรอบ = แสดง
   // โหวตแยกรอบ + ตารางแบ่งกลุ่ม: คอลัมน์ POPULAR VOTE ต่อท้าย TOTAL ของแต่ละกลุ่ม (โหวตรวมของรอบในกลุ่ม) กลุ่มที่ไม่มีใครมีโหวตเลย = ไม่ขึ้น
   const gl = groupsOf(p, show), multi = p.vmode === 'round' && !single && d.grouped;
   const pgOf = r => gl.map(g => { const v = g.map(x => gr(p, x.id, r.c.id).votes).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; });
   const rows = d.ranked.map(r => ({rank: r.rank, pg: multi ? pgOf(r) : null, gone: r.gone, c: {id: r.c.id, no: r.c.no, name: r.c.name, country: r.c.country, img: r.c.img}, per: r.per, jt: r.jt, votes: r.votes, vsc: r.vsc, tot: r.tot, gt: r.gt, pvv: pvOf(r)}));
-  return {title, show: show.map(x => ({id: x.id, name: x.name})), single, rows, grp: d.grouped ? d.groups : null, pgv: multi ? gl.map((g, i) => rows.some(r => r.pg[i] != null)) : null, C: CC, pv: !multi && CC.tail <= 1 && rows.some(r => r.pvv != null), jn: p.showJN !== false, n, J: p.J.map(j => ({name: j.name, img: j.img})), agg: p.agg, jw: p.jw, per, sec};
+  return {title, show: show.map(x => ({id: x.id, name: x.name})), single, rows, grp: d.grouped ? d.groups : null, pgv: multi ? gl.map((g, i) => rows.some(r => r.pg[i] != null)) : null, C: CC, pv: !multi && CC.tail <= 1 && rows.some(r => r.pvv != null), jn: p.showJN !== false, n: nj, J: single ? p.J.map(j => ({name: j.name, img: j.img})) : [], agg: p.agg, jw: p.jw, per, sec};
 }
 /* ---------- VTR / จอรูปประกาศเข้ารอบ ---------- */
 export const VXD = {rv: 0, sh: 0, hold: 5, lo: 'ann', ll: 'both', ls: 8, au: 1, is: 5, fi: 0.6, fo: 0.6, fx: 0.5, hf: 0.5, zm: 1};
@@ -173,6 +174,8 @@ function buildDisplay0(p, opts) {
   const k = calc(p, p.round, c); let R = k.rev ? {scores: k.scores, avg: k.avg} : null;
   if (!R && force) { const sc = p.J.map((_, i) => [8, 7.5, 9, 8.5, 7][i % 5]); R = {scores: sc, avg: sc.reduce((a, b) => a + b, 0) / (sc.length || 1)}; }
   const pre = p.pre || 'dash';
+  if (p.avgOnly && R) { vm.bar = {c: {no: c.no, name: c.name, country: c.country, img: null}, judges: [], R, cols: true, ao: true}; return vm; } // โหมดโชว์แค่ค่าเฉลี่ยมุมขวาบน
+  if (p.avgOnly && !R && !force && pre === 'dash') return vm;
   if (!R && !force && pre === 'none') return vm;
   if (!R && !force && pre === 'card') { vm.card = {c: {no: c.no, name: c.name, country: c.country, img: c.img}}; return vm; }
   const noImg = !R && !force && pre === 'name' && p.preImg === false; // ยังไม่เปิดคะแนน + ปิดรูป: เหลือแต่ตัวหนังสือ พอคะแนนขึ้นรูปกลับมา
@@ -183,6 +186,7 @@ function buildDisplay0(p, opts) {
 export function buildDisplay(p, opts) {
   const vm = buildDisplay0(p, opts), big = p.big === 'name' ? 'name' : 'country';
   if (vm.bar) vm.bar.big = big;
+  if (vm.bar && vm.bar.ao && vm.logo !== null) vm.bar.lg = true; // มีโลโก้มุมขวาบน → เลื่อนตัวเลขหลบ
   if (vm.card) { vm.card.big = big; vm.card.ns = p.ns === 'usa' ? 'usa' : 'classic'; vm.card.pal = p.nsPal || 'usa'; vm.card.col = p.nsCol || ''; vm.card.all = (p.C || []).map(c => ({name: c.name, country: c.country})); }
   if (vm.sum) vm.sum.big = big;
   return vm;
