@@ -183,7 +183,7 @@ function buildDisplay0(p, opts) {
 export function buildDisplay(p, opts) {
   const vm = buildDisplay0(p, opts), big = p.big === 'name' ? 'name' : 'country';
   if (vm.bar) vm.bar.big = big;
-  if (vm.card) vm.card.big = big;
+  if (vm.card) { vm.card.big = big; vm.card.ns = p.ns === 'usa' ? 'usa' : 'classic'; vm.card.pal = p.nsPal || 'usa'; vm.card.all = (p.C || []).map(c => ({name: c.name, country: c.country})); }
   if (vm.sum) vm.sum.big = big;
   return vm;
 }

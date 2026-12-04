@@ -53,7 +53,7 @@ const COP = [
   ['screen', 'สั่งขึ้นจอ (เลือกคน ถัดไป แสดง/ซ่อนจอ เปิด/ซ่อนคะแนน โหมดตารางอันดับ ประกาศเข้ารอบ)']
 ];
 const NEED = {
-  edit: 'annLbls addcs addj editc editj jcode jdel del rdadd rdren rddel logoup logoclr preset aadd adel aph aphx img imgdel edall edsave edcancel edph edphx max jw sumPer sumSec sumScale introSec holdSec barScale cardScale annScale agg vm vmode pre big lang',
+  edit: 'annLbls addcs addj editc editj jcode jdel del rdadd rdren rddel logoup logoclr preset aadd adel aph aphx img imgdel edall edsave edcancel edph edphx max jw sumPer sumSec sumScale introSec holdSec barScale cardScale annScale agg vm vmode pre big ns nsPal lang',
   screen: 'hide toggle mode rank cur next prev rev revcur ann jopen',
   advance: 'out rd qset qord qsave qreset qreload qundo pkset',
   scores: 'edsc savesc clrsc savevotes pkclear'
@@ -316,6 +316,8 @@ function manageV(p) {
   <div class="box" data-need="edit"><h2>การแสดงผลและคะแนน</h2><div class="row">${B('mode', 'current', 'แสดงผู้เข้าประกวดปัจจุบัน', p.mode === 'current')}${B('mode', 'ranking', 'แสดงอันดับ', p.mode === 'ranking')}</div>
     ${p.mode === 'ranking' ? `<label>อันดับที่จะแสดง</label><div class="row">${B('rank', 0, 'สรุปคะแนน (รอบที่ติ๊ก)', p.rank === 0)}${p.rounds.map(x => B('rank', x.id, esc(x.name), p.rank === x.id)).join('')}</div>` : ''}
     <label>ก่อนเปิดคะแนน จอแสดง</label><div class="row">${B('pre', 'name', 'เฉพาะรูปและชื่อ', p.pre === 'name')}${B('pre', 'dash', 'ช่องคะแนนเป็นขีด', (p.pre || 'dash') === 'dash')}${B('pre', 'none', 'ว่างจนกว่าจะเปิดคะแนน', p.pre === 'none')}${B('pre', 'card', 'การ์ดชื่อโปร่งใส', p.pre === 'card')}</div><label><input type="checkbox" id="preimg" style="width:auto" ${p.preImg !== false ? 'checked' : ''}> แสดงรูปในแถบรูปและชื่อ (ไม่ติ๊ก = เหลือแต่ตัวหนังสือ · พอเปิดคะแนนรูปขึ้นเหมือนเดิม)</label><label>ตัวใหญ่บนการ์ดชื่อและแถบชื่อ</label><div class="row">${B('big', 'country', 'ประเทศตัวใหญ่', (p.big || 'country') === 'country')}${B('big', 'name', 'ชื่อตัวใหญ่', p.big === 'name')}</div>
+    <label>สไตล์การ์ดชื่อ</label><div class="row">${B('ns', 'classic', 'แบบเดิม (กลางจอ)', (p.ns || 'classic') === 'classic')}${B('ns', 'usa', 'แถบดาว (ล่างซ้าย)', p.ns === 'usa')}</div>
+    ${p.ns === 'usa' ? `<label>ชุดสีแถบดาว</label><div class="row">${B('nsPal', 'usa', 'USA ฟ้า-แดง', (p.nsPal || 'usa') === 'usa')}${B('nsPal', 'gold', 'ทอง', p.nsPal === 'gold')}${B('nsPal', 'emerald', 'เขียว', p.nsPal === 'emerald')}${B('nsPal', 'violet', 'ม่วง', p.nsPal === 'violet')}</div><p class="mu">แถวบน = ตัวที่เลือก "ตัวใหญ่" ไว้ด้านบน · แถวล่าง = อีกอย่าง (ถ้าไม่มีประเทศจะแสดงแถวเดียว)</p>` : ''}
     <label>การ์ดชื่อค้างไว้ก่อนเฟดหาย (วินาที · 0 = ค้างไว้ไม่เฟดเอง)</label><div class="row"><input id="introSec" type="number" min="0" max="600" step="0.5" value="${p.introSec}" style="max-width:120px;flex:none"><button data-a="introSec">บันทึก</button></div>
     <label>คะแนนค้างไว้ก่อนเฟดออก (วินาที · 0 = ค้างไว้ไม่เฟดเอง)</label><div class="row"><input id="holdSec" type="number" min="0" max="600" step="0.5" value="${p.holdSec}" style="max-width:120px;flex:none"><button data-a="holdSec">บันทึก</button></div><label>ขนาดการ์ดชื่อบนจอ (% · 100 = ปกติ)</label><div class="row"><input id="cardScale" type="number" min="30" max="150" value="${p.cardScale}" style="max-width:120px;flex:none"><button data-a="cardScale">บันทึก</button></div>
     <label>ขนาดตารางคะแนนรวมบนจอ (% · 100 = ปกติ · ตารางอยู่กึ่งกลางจอเสมอ)</label><div class="row"><input id="sumScale" type="number" min="30" max="150" value="${p.sumScale}" style="max-width:120px;flex:none"><button data-a="sumScale">บันทึก</button></div>
@@ -449,9 +451,30 @@ function sumVMHTML(s, L, z) {
   const body = rows.map((r, i) => `<div class="rrow" style="grid-template-columns:${tpl};--fs:${fs}px;animation-delay:${i * .1}s"><span class="rn">${r.rank}</span>${pc ? `<span class="rp">${ph(r.c.img, r.c.name)}</span>` : ''}<span class="rtn">${(n2 => n2[1] ? esc(n2[0]) + `<small>${esc(n2[1])}</small>` : esc(n2[0]))(nm2({c: r.c, big: s.big}))}</span>${r.per.map((x, xi) => (r.gone && r.gone[xi] ? J.map((j, k2) => `<span class="sc ${k2 === 0 && !(xi > 0 && r.gone[xi - 1]) ? 'bd' : ''}"></span>`).join('') + '<span class="sc av"></span>' + (C.gv ? '<span class="sc"></span>' : '') : J.map((j, k2) => `<span class="sc ${k2 === 0 ? 'bd' : ''}">${x && x.scores[k2] != null ? fmtn(x.scores[k2]) : '–'}</span>`).join('') + `<span class="sc av">${x ? fmtn(x.avg) : '–'}</span>` + (C.gv ? `<span class="sc">${x && x.vote != null ? fmtn(x.vote) : '–'}</span>` : '')) + gtc(r, xi)).join('')}${C.tail > 1 ? `<span class="sc bd av">${fmtn(r.jt)}</span><span class="sc">${r.votes == null ? '–' : r.votes.toLocaleString('en-US')}</span><span class="sc">${r.vsc == null ? '–' : fmtn(r.vsc)}</span><span class="sc av">${fmtn(r.tot)}</span>` : tl2 === 1 ? `<span class="sc bd av">${fmtn(r.tot)}</span>` : ''}${pv ? `<span class="sc bd" style="font-size:${Math.min(fs, 26)}px">${r.pvv == null ? '–' : r.pvv.toLocaleString('en-US')}</span>` : ''}</div>`).join('');
   return `<div class="rkw" style="left:${(1920 - W) / 2}px;width:${W}px;transform:translateY(-50%) scale(${+k.toFixed(4)})"><div class="rkp" style="width:${W}px;--hs:${hs}px;--pw:${pw}px">${head}${body}</div></div>`;
 }
+const usFs = n => n > 26 ? 36 : n > 20 ? 44 : n > 14 ? 52 : 60;
+let usCtx = null;
+/* ความกว้างข้อความ (px ที่ขนาดจริงบนผืน 1920) วัดด้วยฟอนต์เดียวกับจอ — ใช้หาแถบกว้างคงที่ตามชื่อยาวสุด */
+function usTw(txt, px, wt, ls) {
+  if (!usCtx) usCtx = document.createElement('canvas').getContext('2d');
+  usCtx.font = `${wt} ${px}px "Nunito Sans","Prompt",system-ui,sans-serif`;
+  try { usCtx.fontStretch = 'expanded'; } catch (e) {}
+  return usCtx.measureText(String(txt).toUpperCase()).width + [...String(txt)].length * ls * px;
+}
+function usBarW(d) {
+  const sets = [...(d.all || []), d.c].map(c => nm2({c, big: d.big})), own = d.lbl ? [d.lbl] : [];
+  let m = 0;
+  for (const [a, b] of sets) m = Math.max(m, usTw(a, usFs([...a].length), 700, .015), b ? usTw(b, 34, 600, .07) : 0);
+  for (const t of own) m = Math.max(m, usTw(t, 34, 600, .07));
+  return Math.ceil(m * 1.06) + 12 + 290;
+}
 function cardHTML(d, z) {
-  const c = d.c, big = nm2(d)[0], len = [...big].length, fs = len > 22 ? 46 : len > 16 ? 58 : len > 11 ? 70 : 86, s = (z || 100) / 100;
-  return `<div class="scl" style="transform:scale(${s});transform-origin:50% 990px"><div class="ncard"><div class="n1" style="font-size:${fs}px">${esc(big)}</div>${(d.lbl || nm2(d)[1]) ? `<i></i><div class="n2">${esc(d.lbl || nm2(d)[1])}</div>` : ''}</div></div>`;
+  const c = d.c, big = nm2(d)[0], len = [...big].length, s = (z || 100) / 100, sub = d.lbl || nm2(d)[1];
+  if (d.ns === 'usa') {
+    const fs = usFs(len);
+    return `<div class="scl" style="transform:scale(${s});transform-origin:90px 990px"><div class="ncard usa" data-pal="${esc(d.pal || 'usa')}"><div class="us-wrap"><img class="us-cap" src="/us-cap.png" alt=""><div class="us-bar" style="width:${usBarW(d)}px"><div class="us-row"><span class="us-t1" style="font-size:${fs}px">${esc(big)}</span></div><div class="us-row">${sub ? `<span class="us-t2">${esc(sub)}</span>` : ''}</div></div></div></div></div>`;
+  }
+  const fs = len > 22 ? 46 : len > 16 ? 58 : len > 11 ? 70 : 86;
+  return `<div class="scl" style="transform:scale(${s});transform-origin:50% 990px"><div class="ncard"><div class="n1" style="font-size:${fs}px">${esc(big)}</div>${sub ? `<i></i><div class="n2">${esc(sub)}</div>` : ''}</div></div>`;
 }
 const partOf = vm => vm.bar ? barHTML(vm.bar, vm.L, (vm.z || {}).bar) : vm.card ? cardHTML(vm.card, (vm.z || {}).card) : vm.sum ? sumVMHTML(sumPage(vm.sum, vm.pg || 0), vm.L, (vm.z || {}).sum) : '';
 function innerVM(vm) {
@@ -697,7 +720,7 @@ const onClick = async e => {
   if (a === 'pgdel') { if (!confirm('ลบเวทีนี้และข้อมูลทั้งหมด (ลบแล้วกู้คืนไม่ได้)?')) return; return sact('pgdel', {id}); }
   // แอดมินเวที
   const st = (k, val) => act('settings', {k, v: val});
-  if (['mode', 'agg', 'vm', 'vmode', 'pre', 'big', 'lang', 'rank'].includes(a)) return st(a, v);
+  if (['mode', 'agg', 'vm', 'vmode', 'pre', 'big', 'ns', 'nsPal', 'lang', 'rank'].includes(a)) return st(a, v);
   if (a === 'toggle') return st('mode', p.mode === 'ranking' ? 'current' : 'ranking');
   if (a === 'hide') return st('hide', p.hide ? '0' : '1');
   if (a === 'max') return st('max', $('#max').value);
