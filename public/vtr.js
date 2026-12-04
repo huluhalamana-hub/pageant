@@ -46,6 +46,7 @@ export function qScreen(host) {
     if (qq.m === 'judge') return {p: 'judge', next: 0};
     if (qq.m === 'vend') return {p: 'vend', next: 0};
     if (qq.m === 'list') { const p = lp(el); return {p, next: lnext(el, p)}; }
+    if (c.sh && qq.m === 'draw') { if (qq.bl === 1) return {p: 'blank', next: 0}; if (qq.bl === 2 || !(qq.annI >= 0 && qq.held)) return {p: 'draw', next: 0}; return {p: 'hold', next: 0}; } // โหมดโชว์ตัว: ไม่หมดเวลาเอง ไม่ขึ้นรายชื่อ รอกดถัดไป
     if (qq.annI >= 0 && qq.held && el < c.hold * 1000) return {p: 'hold', next: c.hold * 1000 - el};
     if (qq.n > 0 && qq.annI >= qq.n - 1) { const t = el - (qq.held ? c.hold * 1000 : 0), p = lp(t); return {p, next: lnext(t, p)}; }
     return {p: 'draw', next: 0};
@@ -97,6 +98,16 @@ export function qScreen(host) {
   const run = async (entering) => {
     stop(); const g = gen, c = q.cfg, t0 = Date.now(), el = t0 + off - q.ts, {p, next} = phaseOf(q, el);
     const prev = lastP; lastP = p;
+    if (p === 'blank') { // จอว่างเลย (โปร่งใส ไม่มีอะไรขึ้น) ตอนตัวแบบโชว์ตัว
+      host.style.transition = c.fo > 0 ? `opacity ${c.fo}s linear` : 'none'; host.style.opacity = 0;
+      await sleep(c.fo * 1000 + 60); if (g !== gen) return;
+      [...st.children].forEach(kill); drawIm = null; host.style.pointerEvents = 'none'; return;
+    }
+    if (host.style.opacity === '0') { // ออกจากจอว่าง: เฟดกลับเข้ามา
+      [...st.children].forEach(kill); host.style.pointerEvents = 'auto';
+      host.style.transition = c.fi > 0 ? `opacity ${c.fi}s linear` : 'none'; host.style.opacity = 1; entering = true;
+      await sleep(c.fi * 1000 + 40); if (g !== gen) return;
+    }
     if (p === 'draw') {
       const d = layer('<img alt="">', entering ? c.fi : 0), im = d.firstChild;
       if (!q.pool.length) { im.remove(); drawIm = null; } else { drawIm = im; shuffle(im, q.pool); }
@@ -138,7 +149,7 @@ export function qScreen(host) {
       if (!q2) { if (on) exit(); return; }
       if (sn) off = sn - Date.now();
       if (q2.m === 'vend' && (q2.ts === endedTs || Date.now() + off - q2.ts > 40000)) return; // ฉากปิดเล่นจบแล้ว/เก่าเกิน (เช่นรีเฟรชจอ) ไม่ต้องเปิดซ้ำ
-      const sg = JSON.stringify([q2.m, q2.ts, q2.annI, q2.n, q2.held, q2.pool.length, q2.vtr.map(x => x.u + x.sec), q2.list.map(x => x.no), q2.bg, q2.cfg, q2.big, q2.ji, q2.vo && q2.vo.u, q2.vc && q2.vc.u, (q2.jl || []).map(x => x.u)]);
+      const sg = JSON.stringify([q2.m, q2.ts, q2.annI, q2.n, q2.held, q2.pool.length, q2.vtr.map(x => x.u + x.sec), q2.list.map(x => x.no), q2.bg, q2.cfg, q2.bl, q2.big, q2.ji, q2.vo && q2.vo.u, q2.vc && q2.vc.u, (q2.jl || []).map(x => x.u)]);
       const same = sg === sig && on; q = q2;
       q2.pool.forEach(pre); q2.vtr.forEach(x => x.k === 'i' && pre(x.u)); pre(q2.held); pre(q2.bg); [q2.vo, q2.vc, ...(q2.jl || [])].forEach(x => x && x.k === 'i' && pre(x.u));
       if (same) return;

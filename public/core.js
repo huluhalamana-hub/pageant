@@ -120,7 +120,7 @@ export function summaryVM(p) {
   return {title, show: show.map(x => ({id: x.id, name: x.name})), single, rows, grp: d.grouped ? d.groups : null, pgv: multi ? gl.map((g, i) => rows.some(r => r.pg[i] != null)) : null, C: CC, pv: !multi && CC.tail <= 1 && rows.some(r => r.pvv != null), jn: p.showJN !== false, n, J: p.J.map(j => ({name: j.name, img: j.img})), agg: p.agg, jw: p.jw, per, sec};
 }
 /* ---------- VTR / จอรูปประกาศเข้ารอบ ---------- */
-export const VXD = {rv: 0, hold: 5, lo: 'ann', ll: 'both', ls: 8, au: 1, is: 5, fi: 0.6, fo: 0.6, fx: 0.5, hf: 0.5, zm: 1};
+export const VXD = {rv: 0, sh: 0, hold: 5, lo: 'ann', ll: 'both', ls: 8, au: 1, is: 5, fi: 0.6, fo: 0.6, fx: 0.5, hf: 0.5, zm: 1};
 export const vxCfg = (p, rid) => ({...VXD, ...((((p.vx || {}).cfg) || {})[rid] || {})});
 // ข้อมูลที่จอต้องใช้วาดโหมดรูปเต็มจอ (ตัวจับเวลา/เฟด/วิ่งสุ่มทำฝั่งจอเอง ไฟล์ vtr.js)
 function qVM(p) {
@@ -142,7 +142,7 @@ function qVM(p) {
   const bgs = items.filter(x => x.cid === -1 && x.k === 'i'), bg = ((bgs.find(x => x.rid === rid) || bgs[bgs.length - 1]) || {}).u || null;
   const fl = x => ({k: x.k, u: x.u, sec: x.sec}), slot = c => { const l = items.filter(x => x.cid === c); return l.length ? fl(l.reduce((a, x) => x.id > a.id ? x : a)) : null; };
   const jl = items.filter(x => x.cid === -10).map(fl); // แนะนำกรรมการ: เรียงตามลำดับในกล่อง VTR กรรมการ (ไม่ปนใน vtr ปกติ)
-  return {m: qv.m, ts: qv.ts || 0, annI: +p.annI, n: ann.length, cfg, pool, held, vtr, list, bg, col: p.col, big: p.big === 'name' ? 'name' : 'country', vo: slot(-2), vc: slot(-3), jl, ji: Math.max(0, +qv.ji || 0)};
+  return {m: qv.m, ts: qv.ts || 0, annI: +p.annI, n: ann.length, cfg, pool, held, vtr, list, bg, col: p.col, big: p.big === 'name' ? 'name' : 'country', vo: slot(-2), vc: slot(-3), jl, ji: Math.max(0, +qv.ji || 0), bl: +qv.bl || 0};
 }
 function buildDisplay0(p, opts) {
   const force = !!(opts && opts.force);
