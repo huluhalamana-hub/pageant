@@ -116,7 +116,8 @@ const VQ = {draw: 'กำลังวิ่งสุ่ม/ประกาศเ
 function vtrV(p) {
   const rd = p.rounds.find(x => x.id === p.round); if (!rd) return '';
   const vx = p.vx || {cfg: {}, items: [], qv: {}}, c = vxCfg(p, rd.id), items = (vx.items || []), qm = (vx.qv || {}).m;
-  const opts = sel => `<option value="0" ${sel === 0 ? 'selected' : ''}>ทั่วไป (ไม่ผูกกับคน · เล่นเฉพาะ VTR)</option><option value="-1" ${sel === -1 ? 'selected' : ''}>พื้นหลังหน้ารายชื่อ</option><option value="-2" ${sel === -2 ? 'selected' : ''}>ฉากเปิด VTR (ขึ้นก่อน VTR)</option><option value="-3" ${sel === -3 ? 'selected' : ''}>ฉากปิด VTR (ขึ้นตอนกดปิด)</option><option value="-10" ${sel === -10 ? 'selected' : ''}>แนะนำกรรมการ (เรียงตามลำดับที่อัป)</option>` + p.C.map(cc => `<option value="${cc.id}" ${sel === cc.id ? 'selected' : ''}>${esc(cc.no)} ${esc(cc.country || cc.name)}</option>`).join('');
+  const opts = sel => `<option value="0" ${sel === 0 ? 'selected' : ''}>ทั่วไป (ไม่ผูกกับคน · เล่นเฉพาะ VTR)</option><option value="-1" ${sel === -1 ? 'selected' : ''}>พื้นหลังหน้ารายชื่อ</option><option value="-2" ${sel === -2 ? 'selected' : ''}>ฉากเปิด VTR (ขึ้นก่อน VTR)</option><option value="-3" ${sel === -3 ? 'selected' : ''}>ฉากปิด VTR (ขึ้นตอนกดปิด)</option><option value="-10" ${sel === -10 ? 'selected' : ''}>แนะนำกรรมการ (เรียงตามลำดับที่อัป)</option>` + p.C.filter(cc => cc.id === sel || !used.has(cc.id)).map(cc => `<option value="${cc.id}" ${sel === cc.id ? 'selected' : ''}>${esc(cc.no)} ${esc(cc.country || cc.name)}</option>`).join('');
+  const used = new Set(items.filter(y => y.cid > 0).map(y => y.cid)); // คนที่มี VTR แล้ว (1 คน = 1 ไฟล์) ไม่โชว์ในช่องเลือกของไฟล์อื่น
   const _rc = {}, pn = items.map(x => (_rc[x.rid] = (_rc[x.rid] || 0) + 1)); // ลำดับของไฟล์ภายในรอบของมันเอง
   const num = (k, w) => `<input type="number" data-vc="${k}" min="0" step="0.1" value="${c[k]}" style="width:${w || 74}px">`;
   const lbl = 'display:flex;gap:6px;align-items:center;margin:6px 0 0;color:var(--ink)';
@@ -802,6 +803,18 @@ const onChange = e => {
   if (t.dataset && t.dataset.sk) { const [rr, jj] = t.dataset.sk.split(':'); return act('rjskip', {id: +rr, jid: +jj, on: t.checked}); }
   if (t.id === 'vf') { const fs = [...t.files]; t.value = ''; return vtrUpload(fs); }
   if (t.dataset && t.dataset.vc) { const cfg = {}; document.querySelectorAll('[data-vc]').forEach(x => { cfg[x.dataset.vc] = x.type === 'checkbox' ? (x.checked ? 1 : 0) : x.value; }); return act('vset', {id: ST.p.round, cfg}); }
+  if (t.dataset && t.dataset.vi === 'cid') { // เลือกคนให้ไฟล์นี้ → ไฟล์ถัดลงไปที่ยัง "ทั่วไป" (ยังไม่ผูกใคร) ไล่ใส่คนถัดไปตามเลขที่ให้เอง หยุดเมื่อเจอไฟล์ที่ผูกแล้ว
+    const id = +t.dataset.id, c = +t.value, P = ST.p, items = (P.vx || {}).items || [], me = items.findIndex(x => x.id === id), plan = [{id, cid: c}];
+    if (c > 0 && me >= 0) {
+      const used = new Set(items.filter(y => y.cid > 0 && y.id !== id).map(y => y.cid)); used.add(c);
+      const all = P.C.slice().sort((x, y) => x.no - y.no || x.id - y.id); let k = all.findIndex(x => x.id === c);
+      for (let j = me + 1; j < items.length && items[j].rid === items[me].rid && items[j].cid === 0; j++) {
+        let nx = null; while (++k < all.length) if (inR(P, P.round, all[k]) && !used.has(all[k].id)) { nx = all[k]; break; }
+        if (!nx) break; used.add(nx.id); plan.push({id: items[j].id, cid: nx.id});
+      }
+    }
+    try { for (const x of plan) await api('admin/vedit', x); } catch (e) { alert(e.message); } try { await load(); } catch (e) {} return render();
+  }
   if (t.dataset && t.dataset.vi === 'pos') { const to = Math.floor(+t.value); if (!(to >= 1)) return render(); return act('vmove', {id: +t.dataset.id, to}); }
   if (t.dataset && t.dataset.vi) return act('vedit', {id: +t.dataset.id, [t.dataset.vi]: t.value});
   if (t.dataset && t.dataset.t) return act('intotal', {id: +t.dataset.t, on: t.checked});
