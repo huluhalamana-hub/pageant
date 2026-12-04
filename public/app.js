@@ -113,6 +113,7 @@ const qualSel = (p, pl) => QS.round === p.round && QS.ids ? QS.ids : pl.sel;
 const qualCnt = (p, pl, sel) => { const ed = sel !== pl.sel && (sel.size !== pl.sel.size || [...sel].some(i => !pl.sel.has(i))); return `ติ๊กเข้ารอบ <b>${sel.size}</b> คน · ตกรอบ <b>${pl.pool.length - sel.size}</b> คน${ed ? ' · <span class="bad">แก้เองจากที่ระบบคำนวณ</span>' : ''}`; };
 /* ---------- VTR / รูปประกาศเข้ารอบ ---------- */
 const VQ = {draw: 'กำลังวิ่งสุ่ม/ประกาศเข้ารอบ', list: 'กำลังแสดงรายชื่อผู้เข้ารอบ', vtr: 'กำลังเล่น VTR', vend: 'กำลังปิด VTR', judge: 'กำลังแนะนำกรรมการ'};
+const tU = x => (x.th ? x.u + '&t=1' : x.u);
 function vtrV(p) {
   const rd = p.rounds.find(x => x.id === p.round); if (!rd) return '';
   const vx = p.vx || {cfg: {}, items: [], qv: {}}, c = vxCfg(p, rd.id), items = (vx.items || []), qm = (vx.qv || {}).m;
@@ -125,7 +126,7 @@ function vtrV(p) {
   return `<div class="box" data-need-any="edit,screen,advance"><h2>VTR และรูปประกาศเข้ารอบ · รอบ: ${esc(rd.name)}</h2>
     <p class="mu" style="margin:0 0 8px">อัปรูป 16:9 ที่มีชื่ออยู่ในรูปแล้ว แล้วเลือกว่าเป็นของใคร ไฟล์ที่อัปครั้งเดียวใช้ได้ทุกรอบ (คนที่ตกรอบแล้วจะไม่ขึ้นในรอบถัดไปเอง · วิดีโอ/รูปทั่วไปจะเล่นทุกรอบ ลบออกถ้าไม่อยากให้เล่น) รูปชุดเดียวใช้ทั้งตอนประกาศเข้ารอบ (วิ่งสุ่ม → ค้างรูปคนที่ประกาศ) และใน VTR (คนที่ไม่เข้ารอบจะถูกตัดออก) วิดีโอและรูปทั่วไปเล่นเฉพาะใน VTR</p>
     <div data-need="edit"><label class="btn" style="display:inline-block;cursor:pointer;padding:8px 14px;border:1px solid var(--bd);border-radius:10px">＋ เพิ่มรูป / วิดีโอ<input type="file" id="vf" accept="image/*,video/*,.mov,.mp4,.webm" multiple hidden></label> <span id="vst" class="mu"></span></div>
-    <div class="sf${sfc ? ' c' : ''}" data-sf="vtrfiles">รายการไฟล์ (${items.filter(x => x.cid !== -10).length} ไฟล์)</div><div class="sfb" ${sfc ? 'hidden' : ''}>    ${items.length ? items.map((x, i) => x.cid === -10 ? '' : `<div class="ci" style="align-items:center;margin-top:8px"><div class="l" style="gap:10px;min-width:0">${x.k === 'i' ? `<img src="${esc(x.u)}" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;background:#000;flex:none">` : '<div style="width:96px;height:54px;border-radius:6px;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none">วิดีโอ</div>'}<div style="min-width:0"><div class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pn[i]}. ${esc(x.name)}${x.rid !== rd.id ? ` <span style="opacity:.7">(จากรอบ: ${esc((p.rounds.find(r => r.id === x.rid) || {}).name || '-')})</span>` : ''}</div><div data-need="edit" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><input type="number" data-vi="pos" data-id="${x.id}" min="1" max="${_rc[x.rid]}" step="1" value="${pn[i]}" style="width:64px" title="ลำดับที่ — พิมพ์เลขที่ต้องการแล้วกด Enter ไฟล์จะย้ายไปอยู่ตำแหน่งนั้นทันที"><select data-vi="cid" data-id="${x.id}" style="max-width:210px">${opts(x.cid)}</select>${x.k === 'i' ? `<input type="number" data-vi="sec" data-id="${x.id}" min="0" step="0.5" placeholder="วินาที" value="${x.sec || ''}" style="width:84px" title="เวลาค้างของรูปนี้ใน VTR ว่าง = ใช้ค่ากลาง">` : ''}</div></div></div><div class="btns" data-need="edit"><button data-a="vmv" data-id="${x.id}" data-v="up">↑</button><button data-a="vmv" data-id="${x.id}" data-v="down">↓</button><button class="d" data-a="vdl" data-id="${x.id}">ลบ</button></div></div>`).join('') : '<p class="mu" style="margin:8px 0 0">ยังไม่มีไฟล์</p>'}</div>
+    <div class="sf${sfc ? ' c' : ''}" data-sf="vtrfiles">รายการไฟล์ (${items.filter(x => x.cid !== -10).length} ไฟล์)</div><div class="sfb" ${sfc ? 'hidden' : ''}>    ${sfc ? '' : items.length ? items.map((x, i) => x.cid === -10 ? '' : `<div class="ci" style="align-items:center;margin-top:8px"><div class="l" style="gap:10px;min-width:0">${x.k === 'i' ? `<img src="${esc(tU(x))}" loading="lazy" decoding="async" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;background:#000;flex:none">` : '<div style="width:96px;height:54px;border-radius:6px;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none">วิดีโอ</div>'}<div style="min-width:0"><div class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pn[i]}. ${esc(x.name)}${x.rid !== rd.id ? ` <span style="opacity:.7">(จากรอบ: ${esc((p.rounds.find(r => r.id === x.rid) || {}).name || '-')})</span>` : ''}</div><div data-need="edit" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><input type="number" data-vi="pos" data-id="${x.id}" min="1" max="${_rc[x.rid]}" step="1" value="${pn[i]}" style="width:64px" title="ลำดับที่ — พิมพ์เลขที่ต้องการแล้วกด Enter ไฟล์จะย้ายไปอยู่ตำแหน่งนั้นทันที"><select data-vi="cid" data-id="${x.id}" style="max-width:210px">${opts(x.cid)}</select>${x.k === 'i' ? `<input type="number" data-vi="sec" data-id="${x.id}" min="0" step="0.5" placeholder="วินาที" value="${x.sec || ''}" style="width:84px" title="เวลาค้างของรูปนี้ใน VTR ว่าง = ใช้ค่ากลาง">` : ''}</div></div></div><div class="btns" data-need="edit"><button data-a="vmv" data-id="${x.id}" data-v="up">↑</button><button data-a="vmv" data-id="${x.id}" data-v="down">↓</button><button class="d" data-a="vdl" data-id="${x.id}">ลบ</button></div></div>`).join('') : '<p class="mu" style="margin:8px 0 0">ยังไม่มีไฟล์</p>'}</div>
     <div data-need="edit" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--bd)">
       <label style="${lbl}"><input type="checkbox" data-vc="rv" ${c.rv ? 'checked' : ''} style="width:auto"> ประกาศเข้ารอบด้วยรูป (วิ่งสุ่มทุกประเทศ แล้วค้างรูปคนที่ประกาศ)</label>
       <div class="row" style="align-items:center;margin-top:6px"><span class="mu">รูปคนเข้ารอบค้าง</span>${num('hold')}<span class="mu">วินาที แล้วกลับไปวิ่งสุ่มคนที่เหลือ</span></div>
@@ -144,21 +145,42 @@ function vtrV(p) {
 }
 // กล่อง VTR กรรมการ: อัปแยกจาก VTR ปกติ (ไฟล์ cid = -10) จึงไม่ถูกเล่นตอนกด "เปิด VTR" เด็ดขาด
 function judgeV(p, rd, qm) {
-  const vx = p.vx || {cfg: {}, items: [], qv: {}}, all = vx.items || [], jl = all.filter(x => x.cid === -10), sfc = FOLD['sub:judgefiles'] === true ? false : FOLD['sub:judgefiles'] !== false && jl.length > 8;
+  const vx = p.vx || {cfg: {}, items: [], qv: {}}, all = vx.items || [], jl = all.filter(x => x.cid === -10);
   return `<div class="box" data-need-any="edit,screen,advance"><h2>VTR กรรมการ (แนะนำกรรมการ)</h2>
     <p class="mu" style="margin:0 0 8px">ใช้เฉพาะตอนกด "แนะนำกรรมการ" · ไฟล์ในกล่องนี้ <b>ไม่ขึ้นใน VTR ปกติ</b> · เรียงตามลำดับในรายการ · เฟด/ซูมใช้ค่าเดียวกับ VTR ของรอบนี้ · กดถัดไปเองทีละคน กดถัดไปหลังคนสุดท้ายจะเฟดดำออก</p>
     <div data-need="edit"><label class="btn" style="display:inline-block;cursor:pointer;padding:8px 14px;border:1px solid var(--bd);border-radius:10px">＋ เพิ่มรูป / วิดีโอกรรมการ<input type="file" id="vfj" accept="image/*,video/*,.mov,.mp4,.webm" multiple hidden></label> <span id="vstj" class="mu"></span></div>
-    ${jl.length ? jl.map((x, i) => `<div class="ci" style="align-items:center;margin-top:8px"><div class="l" style="gap:10px;min-width:0">${x.k === 'i' ? `<img src="${esc(x.u)}" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;background:#000;flex:none">` : '<div style="width:96px;height:54px;border-radius:6px;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none">วิดีโอ</div>'}<div class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i + 1}. ${esc(x.name)}</div></div><div class="btns" data-need="edit"><button data-a="jmv" data-id="${x.id}" data-v="up">↑</button><button data-a="jmv" data-id="${x.id}" data-v="down">↓</button><button class="d" data-a="vdl" data-id="${x.id}">ลบ</button></div></div>`).join('') : '<p class="mu" style="margin:8px 0 0">ยังไม่มีไฟล์กรรมการ</p>'}
+    ${jl.length ? jl.map((x, i) => `<div class="ci" style="align-items:center;margin-top:8px"><div class="l" style="gap:10px;min-width:0">${x.k === 'i' ? `<img src="${esc(tU(x))}" loading="lazy" decoding="async" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;background:#000;flex:none">` : '<div style="width:96px;height:54px;border-radius:6px;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none">วิดีโอ</div>'}<div class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i + 1}. ${esc(x.name)}</div></div><div class="btns" data-need="edit"><button data-a="jmv" data-id="${x.id}" data-v="up">↑</button><button data-a="jmv" data-id="${x.id}" data-v="down">↓</button><button class="d" data-a="vdl" data-id="${x.id}">ลบ</button></div></div>`).join('') : '<p class="mu" style="margin:8px 0 0">ยังไม่มีไฟล์กรรมการ</p>'}
     <div class="btns" data-need-any="screen,advance" style="margin-top:12px"><button class="p" data-a="iopen">▶ แนะนำกรรมการ</button><button data-a="iprev">◀ ก่อนหน้า</button><button data-a="inext">ถัดไป ▶</button><button class="d" data-a="iclose">■ ปิด</button>${qm === 'judge' ? `<span class="ok">· คนที่ ${((vx.qv || {}).ji || 0) + 1} / ${jl.length}</span>` : ''}</div>
   </div>`;
 }
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(blob); });
 async function imgToJpeg(f) {
-  const bmp = await createImageBitmap(f), s = Math.min(1, 1920 / bmp.width), c = document.createElement('canvas');
+  const bmp = await createImageBitmap(f), s = Math.min(1, 1920 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); // ย่อตามด้านยาว (รูปแนวตั้งก็ไม่ใหญ่เกิน)
   c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
   const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
-  for (const q of [.9, .82, .72, .62, .5, .4]) { const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (b && b.size <= 1.2e6) return b; }
+  for (const q of [.88, .8, .72, .64, .55, .45, .35]) { const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (b && b.size <= 8e5) return b; } // เป้าหมายไม่เกิน ~800 KB ต่อรูป
   throw new Error('รูปใหญ่เกินไป ลดขนาดรูปแล้วลองใหม่');
+}
+async function mkThumb(blob) {
+  const bmp = await createImageBitmap(blob), s = Math.min(1, 320 / bmp.width), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', .7));
+}
+let thBusy = false; // สร้างรูปย่อให้ไฟล์เก่าที่ยังไม่มี ทีละไฟล์ ตอนกางรายการไฟล์ (ทำครั้งเดียวต่อไฟล์)
+async function thBackfill() {
+  if (thBusy) return; thBusy = true;
+  try {
+    for (const x of (((ST.p || {}).vx || {}).items || []).filter(y => y.k === 'i' && !y.th)) {
+      try { const b = await (await fetch(x.u)).blob(); await api('admin/vthumb', {id: x.id, data: await b64(await mkThumb(b))}); x.th = true; } catch (e) {}
+    }
+    try { await load(); } catch (e) {} render();
+  } finally { thBusy = false; }
+}
+// อุ่นแคชฝั่งเซิร์ฟเวอร์ด้วยการขอไฟล์ที่เพิ่งอัปด้วย URL (?v=) เดียวกับที่หน้า display ใช้ · วิดีโอขอไล่ทีละก้อนแบบ Range เหมือนที่เบราว์เซอร์ขอ · ทำเบื้องหลัง ไม่รอ
+function warmVtr(u, kind, size) {
+  if (!u) return;
+  if (kind === 'img') { fetch(u).then(r => r.arrayBuffer()).catch(() => {}); return; }
+  (async () => { for (let s = 0; s < size; s += 600000) { try { await (await fetch(u, {headers: {Range: `bytes=${s}-`}})).arrayBuffer(); } catch (e) { break; } } })();
 }
 let vBusy = false;
 async function vtrUpload(files, cid = 0) {
@@ -173,8 +195,14 @@ async function vtrUpload(files, cid = 0) {
         else if ((f.type || '').startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name)) { kind = 'vid'; mime = f.type === 'video/webm' ? 'video/webm' : 'video/mp4'; if (f.size > 6e7) throw new Error('วิดีโอใหญ่เกิน 60 MB'); }
         else throw new Error('ไฟล์ไม่รองรับ');
         const total = Math.max(1, Math.ceil(blob.size / CH)), r = await api('admin/vnew', {rid, kind, mime, size: blob.size, name: f.name, cid});
-        for (let i = 0; i < total; i++) { say(`${tag}: ${i + 1}/${total}`); await api('admin/vput', {id: r.id, idx: i, total, data: await b64(blob.slice(i * CH, (i + 1) * CH))}); }
+        const putCh = async i => api('admin/vput', {id: r.id, idx: i, total, data: await b64(blob.slice(i * CH, (i + 1) * CH))});
+        const rest = [...Array(total - 1).keys()]; let dn = 0, fail = null; say(`${tag}: 0/${total}`);
+        await Promise.all(Array.from({length: Math.min(3, rest.length)}, async () => { while (rest.length && !fail) { const i = rest.shift(); try { await putCh(i); say(`${tag}: ${++dn}/${total}`); } catch (e) { fail = e; } } }));
+        if (fail) throw fail;
+        await putCh(total - 1); say(`${tag}: ${total}/${total}`);
+        if (kind === 'img') { try { await api('admin/vthumb', {id: r.id, data: await b64(await mkThumb(blob))}); } catch (e) {} }
         ok++; try { await load(); } catch (e) {} render(); // ให้เห็นรูปที่อัปเสร็จแล้วทีละไฟล์
+        try { const it2 = (((ST.p || {}).vx || {}).items || []).find(y => y.id === r.id); if (it2) warmVtr(it2.u, kind, blob.size); } catch (e) {}
       } catch (e) { bad.push(f.name + ': ' + e.message); }
     }
   } finally {
@@ -646,7 +674,7 @@ function pick(logo, cb) {
 }
 const numOrNull = v => { v = String(v ?? '').trim(); return v === '' ? '' : v; };
 const onClick = async e => {
-  const sf = e.target.closest('[data-sf]'); if (sf) { const b = sf.nextElementSibling, c = !b.hidden; b.hidden = c; sf.classList.toggle('c', c); FOLD['sub:' + sf.dataset.sf] = c; saveFold(); return; }
+  const sf = e.target.closest('[data-sf]'); if (sf) { const b = sf.nextElementSibling, c = !b.hidden; b.hidden = c; sf.classList.toggle('c', c); FOLD['sub:' + sf.dataset.sf] = c; saveFold(); if (!c && sf.dataset.sf === 'vtrfiles') { render(); thBackfill(); } return; }
   const fh = e.target.closest('h2.fold'); if (fh) return foldToggle(fh);
   if (ST.role === 'judge') { const pb = e.target.closest('[data-pk]'); if (pb) return pkToggle(+pb.dataset.pk); if (e.target.closest('[data-pkok]')) return pkSubmit(); }
   const kb = e.target.closest('[data-k]');
