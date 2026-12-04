@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#000000">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Pageant Scoring System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 
 body.jd{--gold:#fff;--on:#000;--bd:#3a3a3a}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);touch-action:manipulation;-webkit-text-size-adjust:100%}body,button,input,label,div{touch-action:manipulation}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Prompt",system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:14px 14px 48px}
 h1{font-size:1.2rem;margin:4px 0 10px}h2{font-size:1.02rem;margin:0 0 8px}
@@ -154,6 +154,15 @@ body.disp.tr{background:transparent}
 body.disp main{max-width:none;padding:0}
 
 </style>
+<script>
+/* ปิดการซูม (pinch / double-tap / ctrl+scroll / ctrl +,-) */
+(function(){var o={passive:false};
+['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},o)});
+document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},o);
+document.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},o);
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','=','-','_','0'].indexOf(e.key)>-1)e.preventDefault()});
+})();
+</script>
 </head>
 <body>
 <main><div id="app"><p class="mu">กำลังโหลด…</p></div></main>
