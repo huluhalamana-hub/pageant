@@ -7,7 +7,7 @@ const txt = (s, n = 100) => String(s ?? '').trim().slice(0, n);
 const nm = (s, n = 100) => txt(s, n).toUpperCase();
 const UP = s => String(s ?? '').toUpperCase();
 const r2 = n => Math.round(n * 100) / 100;
-const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', preImg: '1', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', ord: '{}', vx: '{}', qv: '{}' };
+const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', preImg: '1', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', winSkip1: '1', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', ord: '{}', vx: '{}', qv: '{}' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 // ---------- CO-ADMIN: รหัสผู้ช่วยแอดมินของแต่ละเวที ติ๊กสิทธิ์ได้ (edit=แก้ไขข้อมูล/ตั้งค่า, scores=แก้คะแนน, advance=จัดการผู้เข้ารอบ, screen=สั่งขึ้นจอ) ----------
@@ -53,7 +53,7 @@ const PERM = {
   addc: 'edit', addcs: 'edit', editc: 'edit', editcs: 'edit', delc: 'edit', delmany: 'edit', addj: 'edit', editj: 'edit', jcode: 'edit', delj: 'edit', rdadd: 'edit', rdren: 'edit', rddel: 'edit', intotal: 'edit', rjskip: 'edit', img: 'edit',
   setscores: 'scores', clearscores: 'scores', savevotes: 'scores', pkclear: 'scores', pkset: 'advance',
   out: 'advance', outmany: 'advance', rd: 'advance', qualify: 'advance', qundo: 'advance', qset: 'advance', qord: 'advance',
-  vnew: 'edit', vput: 'edit', vedit: 'edit', vmove: 'edit', vdel: 'edit', vset: 'edit', vopen: 'screen', vclose: 'screen',
+  vnew: 'edit', vput: 'edit', vedit: 'edit', vmove: 'edit', vdel: 'edit', vset: 'edit', vopen: 'screen', vclose: 'screen', iopen: 'screen', inext: 'screen', iprev: 'screen', iclose: 'screen',
   cur: 'screen', annwin: 'screen', step: 'screen', reveal: 'screen', revmany: 'screen', annstart: 'screen', annstop: 'screen', jopen: 'screen',
   coadd: 'admin', coedit: 'admin', cocode: 'admin', codel: 'admin',
 };
@@ -110,7 +110,7 @@ async function snapshot(env, pgId, opt = {}) {
     id: P.id, name: UP(P.name), rev: P.rev, max: +s.max, jw: +s.jw, vm: s.vm, agg: s.agg, vmode: s.vmode, rank: +s.rank, mode: s.mode, hide: s.hide === '1', pre: s.pre, big: s.big === 'name' ? 'name' : 'country', preImg: s.preImg !== '0', introSec: +s.introSec, holdSec: +s.holdSec, sumPer: +s.sumPer, sumSec: +s.sumSec, showPV: s.showPV === '1', showJN: s.showJN === '1', sumScale: +s.sumScale, barScale: +s.barScale, cardScale: +s.cardScale, annScale: +s.annScale, lang: s.lang,
     showLogo: s.showLogo === '1', showRound: s.showRound === '1', auto: s.auto === '1', col: { c1: s.c1, c2: s.c2, c3: s.c3 }, logo: iu('logo', pgId), round, cur: +s.cur,
     annOn: +s.annAt > 0, annIds: +s.annAt > 0 ? (() => { try { return JSON.parse(s.ann); } catch (e) { return []; } })() : [], annN: (() => { try { return JSON.parse(s.ann).length; } catch (e) { return 0; } })(), annI: +s.annI,
-    lblW: s.lblW, winN: Math.min(10, Math.max(1, +s.winN || 3)),
+    lblW: s.lblW, winN: Math.min(10, Math.max(1, +s.winN || 3)), winSkip1: s.winSkip1 === '0' ? 0 : 1,
     annL: +s.annAt > 0 && s.annWin === '1' ? ((() => { try { return JSON.parse(s.annLbl); } catch (e) { return []; } })()[+s.annI] || '') : '',
     annId: +s.annAt > 0 ? ((() => { try { return JSON.parse(s.ann); } catch (e) { return []; } })()[+s.annI] || 0) : 0,
     vx: await vtrSnap(env, pgId, s),
@@ -572,7 +572,7 @@ async function adminAction(env, a, b, pg, role, me) {
     case 'vedit': { // เปลี่ยนผู้เข้าประกวดที่ผูก (0 = ทั่วไป, -1 = พื้นหลังรายชื่อ) และเวลาค้างของรูปชิ้นนี้
       await ensureVtr(env);
       const it = await db.prepare('SELECT id FROM vtr_items WHERE id=? AND pg=?').bind(id, pg).first(); if (!it) return bad('ไม่พบไฟล์');
-      if ('cid' in b) { const c = Math.floor(+b.cid) || 0; if (c > 0 && !(await own(env, 'contestants', c, pg))) return bad('ไม่พบผู้เข้าประกวด'); await db.prepare('UPDATE vtr_items SET cid=? WHERE id=?').bind(c < 0 ? -1 : c, id).run(); }
+      if ('cid' in b) { const c = Math.floor(+b.cid) || 0; if (c > 0 && !(await own(env, 'contestants', c, pg))) return bad('ไม่พบผู้เข้าประกวด'); await db.prepare('UPDATE vtr_items SET cid=? WHERE id=?').bind(c < 0 ? ([-2, -3, -10].includes(c) ? c : -1) : c, id).run(); }
       if ('sec' in b) { const v = +b.sec; await db.prepare('UPDATE vtr_items SET sec=? WHERE id=?').bind(Number.isFinite(v) ? Math.min(120, Math.max(0, v)) : 0, id).run(); }
       break;
     }
@@ -580,8 +580,9 @@ async function adminAction(env, a, b, pg, role, me) {
       await ensureVtr(env);
       const it = await db.prepare('SELECT id,rid FROM vtr_items WHERE id=? AND pg=?').bind(id, pg).first(); if (!it) return bad('ไม่พบไฟล์');
       const l = (await db.prepare('SELECT id FROM vtr_items WHERE pg=? AND rid=? ORDER BY pos,id').bind(pg, it.rid).all()).results.map(x => x.id);
-      const i = l.indexOf(id), j = b.dir === 'up' ? i - 1 : i + 1; if (j < 0 || j >= l.length) break;
-      [l[i], l[j]] = [l[j], l[i]];
+      const i = l.indexOf(id);
+      if (b.to != null) { const to = Math.min(l.length, Math.max(1, Math.floor(+b.to) || 0)) - 1; if (to === i) break; l.splice(i, 1); l.splice(to, 0, id); } // พิมพ์เลขลำดับ: ย้ายไปตำแหน่งนั้นตรงๆ คนอื่นเลื่อนตาม
+      else { const j = b.dir === 'up' ? i - 1 : i + 1; if (j < 0 || j >= l.length) break; [l[i], l[j]] = [l[j], l[i]]; }
       await db.batch(l.map((x, k) => db.prepare('UPDATE vtr_items SET pos=? WHERE id=?').bind(k + 1, x))); break;
     }
     case 'vdel': {
@@ -593,8 +594,26 @@ async function adminAction(env, a, b, pg, role, me) {
       if (!rd) break;
       await setS(env, pg, 'qv', JSON.stringify({ m: 'vtr', rid: rd.id, ts: Date.now() })); break;
     }
-    case 'vclose': { // ปิด VTR/จอรูป ถ้ากำลังประกาศเข้ารอบอยู่ ถือว่าจบการประกาศ (ไปรอบถัดไปเหมือนกดถัดไปหลังคนสุดท้าย)
-      await setS(env, pg, 'qv', '{}');
+    case 'iopen': { // เปิดจอแนะนำกรรมการ (รูป cid = -10 เรียงตามลำดับที่อัป) กดถัดไป/ก่อนหน้าเอง
+      await ensureVtr(env);
+      const n = (await db.prepare('SELECT COUNT(*) n FROM vtr_items WHERE pg=? AND cid=-10 AND ready=1').bind(pg).first()).n;
+      if (!n) return bad('ยังไม่มีรูปแนะนำกรรมการ (อัปรูปแล้วเลือก “แนะนำกรรมการ”)');
+      await setS(env, pg, 'qv', JSON.stringify({ m: 'judge', rid: rd ? rd.id : 0, ts: Date.now(), ji: 0 })); break;
+    }
+    case 'inext': case 'iprev': {
+      const qv = jparse(s.qv, {}); if (qv.m !== 'judge') break;
+      await ensureVtr(env);
+      const n = (await db.prepare('SELECT COUNT(*) n FROM vtr_items WHERE pg=? AND cid=-10 AND ready=1').bind(pg).first()).n;
+      const ji = (+qv.ji || 0) + (a === 'inext' ? 1 : -1);
+      if (ji >= n) await setS(env, pg, 'qv', '{}'); // เกินคนสุดท้าย = ปิด (เฟดดำออก)
+      else await setS(env, pg, 'qv', JSON.stringify({ ...qv, ji: Math.max(0, ji) }));
+      break;
+    }
+    case 'iclose': { await setS(env, pg, 'qv', '{}'); break; }
+    case 'vclose': { // ปิด VTR/จอรูป: ถ้ามีฉากปิด VTR → เล่นฉากปิดก่อนแล้วเฟดดำออก · ถ้ากำลังประกาศเข้ารอบอยู่ ถือว่าจบการประกาศ (ไปรอบถัดไปเหมือนกดถัดไปหลังคนสุดท้าย)
+      const qv0 = jparse(s.qv, {});
+      let hasClose = false; if (qv0.m === 'vtr') { await ensureVtr(env); hasClose = !!(await db.prepare('SELECT id FROM vtr_items WHERE pg=? AND cid=-3 AND ready=1 LIMIT 1').bind(pg).first()); }
+      await setS(env, pg, 'qv', hasClose ? JSON.stringify({ m: 'vend', rid: qv0.rid, ts: Date.now() }) : '{}');
       if (+s.annAt > 0) await finishAnn(env, pg); break;
     }
     case 'jopen': { // เปิด/ปิดให้กรรมการลงคะแนนเป็นรอบ (ปิด = กรรมการกดส่งคะแนนไม่ได้จนกว่าจะเปิด) เก็บรวมใน qcfg ของรอบนั้น
@@ -654,7 +673,9 @@ async function adminAction(env, a, b, pg, role, me) {
       // ป้าย: อันดับ 1 = Winner (แก้ข้อความได้) / อันดับ 2-10 = รองชนะเลิศอันดับ 1-9 ล็อกไว้ตามภาษาของจอ
       const en = s.lang === 'en', ORD = ['', '1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH', '9TH'];
       const T = Array.from({ length: 10 }, (_, i) => i === 0 ? (s.lblW || (en ? 'WINNER' : 'ผู้ชนะ')) : en ? ORD[i] + ' RUNNER-UP' : 'รองชนะเลิศอันดับ ' + i);
-      const seq = top.map((r, i) => ({ id: r.c.id, l: T[i] })).reverse();
+      const skip1 = b.skip1 !== undefined ? !!+b.skip1 : s.winSkip1 !== '0'; await setS(env, pg, 'winSkip1', skip1 ? '1' : '0');
+      // ข้ามรองอันดับ 1: ประกาศรองอันดับ 2 → ผู้ชนะเลย (อันดับ 2 = คู่จับมือ ไม่ประกาศแยก)
+      const seq = top.map((r, i) => ({ id: r.c.id, l: T[i] })).filter((x, i) => !(skip1 && top.length >= 2 && i === 1)).reverse();
       await setS(env, pg, 'ann', JSON.stringify(seq.map(x => x.id))); await setS(env, pg, 'annLbl', JSON.stringify(seq.map(x => x.l))); await setS(env, pg, 'annWin', '1');
       await setS(env, pg, 'annI', -1); await setS(env, pg, 'annAt', Date.now()); await setS(env, pg, 'annEnd', 0); await setS(env, pg, 'qv', '{}');
       await setS(env, pg, 'hide', '0'); await setS(env, pg, 'mode', 'current'); break;
