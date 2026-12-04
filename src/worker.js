@@ -88,7 +88,7 @@ async function vtrSnap(env, pg, s) {
   let items = [];
   try {
     await ensureVtr(env);
-    items = (await env.DB.prepare('SELECT id,rid,kind,mime,name,cid,sec,pos,updated FROM vtr_items WHERE pg=? AND ready=1 ORDER BY rid,pos,id').bind(pg).all()).results.map(x => ({ id: x.id, rid: x.rid, k: x.kind === 'vid' ? 'v' : 'i', cid: x.cid, sec: x.sec, name: x.name, u: `/api/vtr/${x.id}?v=${x.updated}` }));
+    items = (await env.DB.prepare('SELECT id,rid,kind,mime,name,cid,sec,pos,updated,(SELECT 1 FROM vtr_blobs b WHERE b.item=vtr_items.id AND b.idx=-1) th FROM vtr_items WHERE pg=? AND ready=1 ORDER BY rid,pos,id').bind(pg).all()).results.map(x => ({ id: x.id, rid: x.rid, k: x.kind === 'vid' ? 'v' : 'i', cid: x.cid, sec: x.sec, name: x.name, th: !!x.th, u: `/api/vtr/${x.id}?v=${x.updated}` }));
   } catch (e) {}
   const out = {}; for (const k of Object.keys(cfg)) out[k] = vxClean(cfg[k]);
   return { cfg: out, items, qv: qv.m ? qv : {} };
@@ -569,6 +569,12 @@ async function adminAction(env, a, b, pg, role, me) {
       if (have !== total) return bad('อัปโหลดไม่ครบ ลองใหม่อีกครั้ง');
       await db.prepare('UPDATE vtr_items SET ready=1, updated=? WHERE id=?').bind(Date.now(), id).run(); break;
     }
+    case 'vthumb': { // เก็บรูปย่อของรูป VTR (ไม่เกิน ~100 KB)
+      await ensureVtr(env);
+      const it = await db.prepare('SELECT id,kind FROM vtr_items WHERE id=? AND pg=? AND ready=1').bind(id, pg).first(); if (!it || it.kind !== 'img') return bad('ไม่พบไฟล์');
+      if (typeof b.data !== 'string' || b.data.length > 140000 || !/^[A-Za-z0-9+/=]+$/.test(b.data)) return bad('รูปย่อไม่ถูกต้อง');
+      await db.prepare('INSERT OR REPLACE INTO vtr_blobs(item,idx,data) VALUES(?,-1,?)').bind(id, b.data).run(); break;
+    }
     case 'vedit': { // เปลี่ยนผู้เข้าประกวดที่ผูก (0 = ทั่วไป, -1 = พื้นหลังรายชื่อ) และเวลาค้างของรูปชิ้นนี้
       await ensureVtr(env);
       const it = await db.prepare('SELECT id FROM vtr_items WHERE id=? AND pg=?').bind(id, pg).first(); if (!it) return bad('ไม่พบไฟล์');
@@ -881,8 +887,14 @@ async function superAction(env, a, b) {
   return J({ ok: true });
 }
 
+// แคชฝั่งเซิร์ฟเวอร์ (Cloudflare Cache API) สำหรับรูป/วิดีโอ VTR: เปิดซ้ำไม่ต้องอ่าน D1 + แปลง base64 ใหม่ (คีย์รวม ?v= จึงอัปเดตอัตโนมัติเมื่อไฟล์เปลี่ยน · ใช้ได้บนโดเมนของตัวเอง ไม่ทำงานบน *.workers.dev)
+const ckey = (url, rg) => new Request(url.origin + '/__vc' + url.pathname + url.search + (rg ? '|' + encodeURIComponent(rg) : ''));
+const fromCache = h => { const hd = new Headers(h.headers), cr = hd.get('x-cr'), st = +hd.get('x-st') || 200; hd.delete('x-cr'); hd.delete('x-st'); if (cr) hd.set('content-range', cr); return new Response(h.body, { status: st, headers: hd }); };
+const toCache = (ctx, ck, body, h, st) => { try { const hd = new Headers(h); hd.set('x-st', String(st)); if (h['content-range']) hd.set('x-cr', h['content-range']); hd.delete('content-range'); ctx.waitUntil(caches.default.put(ck, new Response(body, { status: 200, headers: hd }))); } catch (e) {} };
+const cget = async ck => { try { const h = await caches.default.match(ck); return h ? fromCache(h) : null; } catch (e) { return null; } };
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     const p = url.pathname.slice(5), m = req.method;
@@ -906,9 +918,17 @@ export default {
       }
       const vm = p.match(/^vtr\/(\d+)$/);
       if (vm && m === 'GET') { // รูป/วิดีโอ VTR: รองรับ Range เพื่อให้วิดีโอกรอได้ ส่งทีละไม่เกิน ~3 MB
+        const ck = url.searchParams.get('v') ? ckey(url, req.headers.get('range') || '') : null;
+        if (ck) { const hit = await cget(ck); if (hit) return hit; }
         await ensureVtr(env);
         const it = await env.DB.prepare('SELECT id,mime,size FROM vtr_items WHERE id=? AND ready=1').bind(+vm[1]).first();
         if (!it) return new Response('', { status: 404 });
+        if (url.searchParams.get('t')) { // รูปย่อ (เก็บเป็นก้อน idx = -1) ใช้ในหน้าแอดมิน
+          const tb = await env.DB.prepare('SELECT data FROM vtr_blobs WHERE item=? AND idx=-1').bind(it.id).first(); if (!tb) return new Response('', { status: 404 });
+          const tbo = Uint8Array.from(atob(tb.data), c => c.charCodeAt(0)), th = { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' };
+          if (ck) toCache(ctx, ck, tbo, th, 200);
+          return new Response(tbo, { headers: th });
+        }
         let s0 = 0, e0 = it.size - 1, part = false; const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
         if (rg && (rg[1] !== '' || rg[2] !== '')) { part = true; if (rg[1] === '') { s0 = Math.max(0, it.size - +rg[2]); } else { s0 = +rg[1]; if (rg[2] !== '') e0 = Math.min(e0, +rg[2]); } }
         if (s0 > e0 || s0 >= it.size) return new Response('', { status: 416, headers: { 'content-range': `bytes */${it.size}` } });
@@ -918,15 +938,20 @@ export default {
         const out = new Uint8Array(e0 - s0 + 1); let w = 0;
         for (const r of rows) { const bin = atob(r.data), base = r.idx * VCH, a = Math.max(0, s0 - base), z = Math.min(bin.length, e0 - base + 1); for (let k = a; k < z; k++) out[w++] = bin.charCodeAt(k); }
         const h = { 'content-type': it.mime, 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=31536000, immutable', 'content-length': String(out.length) };
-        if (part) { h['content-range'] = `bytes ${s0}-${e0}/${it.size}`; return new Response(out, { status: 206, headers: h }); }
-        return new Response(out, { headers: h });
+        if (part) h['content-range'] = `bytes ${s0}-${e0}/${it.size}`;
+        if (ck) toCache(ctx, ck, out, h, part ? 206 : 200);
+        return part ? new Response(out, { status: 206, headers: h }) : new Response(out, { headers: h });
       }
       const im = p.match(/^img\/(contestant|judge|logo)\/(\d+)$/);
       if (im && m === 'GET') {
+        const ck = url.searchParams.get('v') ? ckey(url, '') : null;
+        if (ck) { const hit = await cget(ck); if (hit) return hit; }
         const r = await env.DB.prepare('SELECT data FROM images WHERE kind=? AND id=?').bind(im[1], +im[2]).first();
         if (!r) return new Response('', { status: 404 });
         const mt = r.data.startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
-        return new Response(Uint8Array.from(atob(r.data.split(',')[1]), c => c.charCodeAt(0)), { headers: { 'content-type': mt, 'cache-control': 'public, max-age=31536000, immutable' } });
+        const ib = Uint8Array.from(atob(r.data.split(',')[1]), c => c.charCodeAt(0)), ih = { 'content-type': mt, 'cache-control': 'public, max-age=31536000, immutable' };
+        if (ck) toCache(ctx, ck, ib, ih, 200);
+        return new Response(ib, { headers: ih });
       }
       // ---------- ต้องล็อกอิน ----------
       const a = await auth(req, env); if (a.err) return J({ error: a.err === 429 ? 'ลองรหัสผิดหลายครั้งเกินไป กรุณารอ 10 นาที' : 'รหัสไม่ถูกต้อง' }, a.err);
