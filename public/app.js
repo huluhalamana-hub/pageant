@@ -780,7 +780,7 @@ const onPaste = e => {
   if (i0 + lines.length > MAXADD) alert('วางได้สูงสุด ' + MAXADD + ' แถว ส่วนที่เกินถูกตัดออก');
   refreshAdd();
 };
-const onChange = e => {
+const onChange = async e => {
   const t0 = e.target;
   if (t0.id === 'npf') { const d = $('#npparts'); if (d) d.hidden = !(+t0.value); return; }
   if (ST.role !== 'admin') return; const t = e.target;
