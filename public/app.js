@@ -248,17 +248,21 @@ function edStart(focusId) {
   render();
   if (focusId) setTimeout(() => { const i = EDC ? EDC.rows.findIndex(r => r.id === focusId) : -1, el = i >= 0 && document.querySelector(`[data-ei="${i}"][data-ef="name"]`); if (el) { el.scrollIntoView({block: 'center'}); el.focus(); } }, 0);
 }
+const FOLD_DEF = ['VTR และรูปประกาศเข้ารอบ', 'ล้างข้อมูลซ้อม', 'รหัส CO-ADMIN', 'สีและโลโก้บนจอไลฟ์', 'กรรมการ', 'ลิงก์จอไลฟ์สำหรับ OBS']; // ย่อไว้ให้ก่อนเมื่อยังไม่เคยกดเอง (กล่องที่ยาว/ไม่ได้ใช้บ่อย)
 function foldInit() {
-  app.querySelectorAll(':scope > .box > h2:first-child').forEach((h, i) => {
-    const bx = h.parentElement, key = view + ':' + i, fb = document.createElement('div'); fb.className = 'fb';
+  let n = 0;
+  app.querySelectorAll(':scope > .box > h2:first-child').forEach(h => {
+    const bx = h.parentElement, ttl = h.textContent.split(' · ')[0].trim(), key = view + ':' + ttl, fb = document.createElement('div'); fb.className = 'fb';
     [...bx.childNodes].slice(1).forEach(nd => fb.appendChild(nd)); bx.appendChild(fb);
-    h.classList.add('fold'); h.dataset.fk = key;
-    if (FOLD[key]) { h.classList.add('c'); fb.hidden = true; }
+    h.classList.add('fold'); h.dataset.fk = key; n++;
+    if (key in FOLD ? FOLD[key] : FOLD_DEF.includes(ttl)) { h.classList.add('c'); fb.hidden = true; }
   });
+  const f1 = app.querySelector(':scope > .box > h2.fold');
+  if (n > 1 && f1) f1.parentElement.insertAdjacentHTML('beforebegin', '<div class="row noprint" style="margin-bottom:10px"><button data-a="foldall" data-v="1">ย่อทั้งหมด</button><button data-a="foldall" data-v="0">ขยายทั้งหมด</button></div>');
 }
 function foldToggle(h) {
   const fb = h.nextElementSibling; if (!fb || !fb.classList.contains('fb')) return;
-  const c = !fb.hidden; fb.hidden = c; h.classList.toggle('c', c); FOLD[h.dataset.fk] = c; saveFold(); fit();
+  const c = !fb.hidden; fb.hidden = c; h.classList.toggle('c', c); FOLD[h.dataset.fk] = c; saveFold(); fit(); if (c) h.scrollIntoView({block: 'nearest'});
 }
 function foldAll(on) {
   app.querySelectorAll('h2.fold').forEach(h => { const fb = h.nextElementSibling; if (!fb) return; fb.hidden = on; h.classList.toggle('c', on); FOLD[h.dataset.fk] = on; }); saveFold(); fit();
@@ -266,7 +270,7 @@ function foldAll(on) {
 function manageV(p) {
   const rd = p.rounds.find(x => x.id === p.round) || {name: ''}, n = p.J.length;
   const B = (a, v, t, on) => `<button data-a="${a}" data-v="${v}" class="${on ? 'p' : ''}">${t}</button>`;
-  return `<div class="row noprint" style="margin-bottom:10px"><button data-a="foldall" data-v="1">ยุบหัวข้อทั้งหมด</button><button data-a="foldall" data-v="0">ขยายทั้งหมด</button></div><div class="box" data-need="edit"><h2>สีและโลโก้บนจอไลฟ์</h2>${dHTMLp(p, true)}
+  return `<div class="box" data-need="edit"><h2>สีและโลโก้บนจอไลฟ์</h2>${dHTMLp(p, true)}
     <div class="row" style="margin-top:10px">${PRE.map((x, i) => `<button data-a="preset" data-id="${i}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${x[1]};margin-right:6px;vertical-align:middle"></span>${x[0]}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><label style="flex:1">สีหลัก<input id="c1" type="color" value="${p.col.c1}" style="padding:2px;height:42px"></label><label style="flex:1">สีพื้นแถบ<input id="c2" type="color" value="${p.col.c2}" style="padding:2px;height:42px"></label><label style="flex:1">สีตัวหนังสือ<input id="c3" type="color" value="${p.col.c3}" style="padding:2px;height:42px"></label></div>
     <label>ภาษาป้ายบนจอ</label><div class="row">${B('lang', 'th', 'ไทย', (p.lang || 'th') === 'th')}${B('lang', 'en', 'English', p.lang === 'en')}</div><label><input type="checkbox" id="showlogo" style="width:auto" ${p.showLogo ? 'checked' : ''}> แสดงโลโก้บนจอ</label><label><input type="checkbox" id="showround" style="width:auto" ${p.showRound !== false ? 'checked' : ''}> แสดงชื่อรอบที่มุมซ้ายบนจอตลอด (กด "ใช้รอบนี้" แล้วขึ้นทันที)</label><div class="row"><button data-a="logoup">อัปโหลดโลโก้</button>${p.logo ? '<button class="d" data-a="logoclr">ลบโลโก้</button>' : ''}</div></div>
@@ -309,7 +313,7 @@ function manageV(p) {
 /* ---------- กรรมการ (ปุ่มกดแบบเครื่องคิดเลข) ---------- */
 function stkFit() {
   const a = document.getElementById('stk'), b = document.getElementById('stks'); if (!a || !b) return;
-  const f = () => { b.style.height = a.offsetHeight + 'px'; };
+  const f = () => { b.style.height = a.offsetHeight + 'px'; document.documentElement.style.setProperty('--stkh', a.offsetHeight + 'px'); };
   f(); if (window.ResizeObserver) new ResizeObserver(f).observe(a); else addEventListener('resize', f);
 }
 function adminV() {
