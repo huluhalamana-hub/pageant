@@ -914,7 +914,11 @@ const cget = async ck => { try { const h = await caches.default.match(ck); retur
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (!url.pathname.startsWith('/api/')) { // ไฟล์หน้าเว็บ (.js/.html) ให้เบราว์เซอร์/OBS ถามเซิร์ฟเวอร์ทุกครั้งว่าเปลี่ยนไหม ไม่งั้นจอ display อาจใช้ vtr.js เวอร์ชันเก่าค้างแคชแล้วทำงานไม่ตรงกับแอดมิน
+        const ar = await env.ASSETS.fetch(req), ct = ar.headers.get('content-type') || '';
+        if (!/javascript|html/.test(ct)) return ar;
+        const h = new Headers(ar.headers); h.set('cache-control', 'no-cache'); return new Response(ar.body, { status: ar.status, statusText: ar.statusText, headers: h });
+      }
     const p = url.pathname.slice(5), m = req.method;
     try {
       // ---------- สาธารณะ (ไม่ต้องล็อกอิน) ----------
