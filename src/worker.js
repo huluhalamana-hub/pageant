@@ -7,7 +7,7 @@ const txt = (s, n = 100) => String(s ?? '').trim().slice(0, n);
 const nm = (s, n = 100) => txt(s, n).toUpperCase();
 const UP = s => String(s ?? '').toUpperCase();
 const r2 = n => Math.round(n * 100) / 100;
-const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', preImg: '1', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', winSkip1: '1', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', ord: '{}', vx: '{}', qv: '{}' };
+const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', preImg: '1', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', winSkip1: '1', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', ord: '{}', vx: '{}', qv: '{}', annPre: '{}' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 // ---------- CO-ADMIN: รหัสผู้ช่วยแอดมินของแต่ละเวที ติ๊กสิทธิ์ได้ (edit=แก้ไขข้อมูล/ตั้งค่า, scores=แก้คะแนน, advance=จัดการผู้เข้ารอบ, screen=สั่งขึ้นจอ) ----------
@@ -39,11 +39,11 @@ const pkWipe = async (env, kind, ids) => {
   } catch (e) {}
 };
 const jparse = (t, d) => { try { const o = JSON.parse(t); return o && typeof o === 'object' ? o : d; } catch (e) { return d; } };
-const VXD = { rv: 0, hold: 5, lo: 'ann', ll: 'both', ls: 8, au: 1, is: 5, fi: 0.6, fo: 0.6, fx: 0.5, hf: 0.5, zm: 1 };
+const VXD = { rv: 0, sh: 0, hold: 5, lo: 'ann', ll: 'both', ls: 8, au: 1, is: 5, fi: 0.6, fo: 0.6, fx: 0.5, hf: 0.5, zm: 1 };
 const vxClean = c => {
   const n = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 10) / 10)) : d; };
   c = c || {};
-  return { rv: c.rv ? 1 : 0, hold: n(c.hold, 1, 60, VXD.hold), lo: c.lo === 'az' ? 'az' : 'ann', ll: ['country', 'name'].includes(c.ll) ? c.ll : 'both', ls: n(c.ls, 0, 120, VXD.ls), au: c.au ? 1 : 0, is: n(c.is, 1, 120, VXD.is), fi: n(c.fi, 0, 5, VXD.fi), fo: n(c.fo, 0, 5, VXD.fo), fx: n(c.fx, 0, 5, VXD.fx), hf: n(c.hf, 0, 5, VXD.hf), zm: c.zm ? 1 : 0 };
+  return { rv: c.rv ? 1 : 0, sh: c.sh ? 1 : 0, hold: n(c.hold, 1, 60, VXD.hold), lo: c.lo === 'az' ? 'az' : 'ann', ll: ['country', 'name'].includes(c.ll) ? c.ll : 'both', ls: n(c.ls, 0, 120, VXD.ls), au: c.au ? 1 : 0, is: n(c.is, 1, 120, VXD.is), fi: n(c.fi, 0, 5, VXD.fi), fo: n(c.fo, 0, 5, VXD.fo), fx: n(c.fx, 0, 5, VXD.fx), hf: n(c.hf, 0, 5, VXD.hf), zm: c.zm ? 1 : 0 };
 };
 const PKEYS = ['edit', 'scores', 'advance', 'screen'];
 const parsePerms = s => { let o = {}; try { o = JSON.parse(s || '{}') || {}; } catch (e) {} const r = {}; PKEYS.forEach(k => (r[k] = !!o[k])); return r; };
@@ -214,8 +214,18 @@ async function autoHide(env, pg, at) {
 async function finishAnn(env, pg) {
   const s = await getS(env, pg), rd = await curRound(env, pg, s);
   if (s.annWin === '1') { await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await setS(env, pg, 'annWin', '0'); await setS(env, pg, 'hide', '1'); return; }
-  await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await setS(env, pg, 'hide', '1');
-  await goNextRound(env, pg, rd);
+  await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0);
+  await goNextRound(env, pg, rd); await annRestore(env, pg, s);
+}
+// จบประกาศเข้ารอบ: คืนจอกลับไปเป็นสถานะก่อนกดประกาศ (hide / mode) ไม่ตัดเข้ารายชื่อ/VTR เอง
+// ยกเว้นก่อนประกาศเปิด VTR (หรือรายชื่อ) ค้างอยู่ ก็กลับไปเล่น VTR ตามเดิม
+async function annRestore(env, pg, s) {
+  const pre = jparse(s.annPre, null); await setS(env, pg, 'annPre', '{}');
+  if (!pre || typeof pre !== 'object') return;
+  const q = pre.qv || {};
+  await setS(env, pg, 'mode', pre.mode || 'current');
+  await setS(env, pg, 'qv', ['vtr', 'list'].includes(q.m) ? JSON.stringify({ ...q, ts: Date.now() }) : '{}');
+  await setS(env, pg, 'hide', pre.hide === '1' ? '1' : '0');
 }
 // ซ่อนจอ แล้วไปรอบถัดไป (คนแรกของรอบนั้น) จอยังซ่อนอยู่จนกว่าจะกด "แสดงจอ"
 async function goNextRound(env, pg, rd) {
@@ -240,9 +250,7 @@ async function nmAutoNext(env, pg) {
 // การ์ดคนสุดท้ายขึ้นจอแล้ว (annEnd = เวลาที่เริ่มขึ้น) พอการ์ดเฟดหายแล้วให้จบการประกาศเอง เซิร์ฟเวอร์เช็กตอนมีคนโพลล์ /api/rev
 // โหมดรูปเต็มจอ: จบการประกาศ → รายชื่อ/VTR เล่นต่อบนจอเอง (จดรายชื่อไว้ใน qv) ปิดสถานะประกาศ แล้วไปรอบใหม่ทันที
 async function qvDetach(env, pg, s, rd, qv, ts) {
-  let ids = []; try { ids = JSON.parse(s.ann) || []; } catch (e) {}
-  await setS(env, pg, 'qv', JSON.stringify({ m: 'list', rid: qv.rid, ts, ids }));
-  await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await goNextRound(env, pg, rd);
+  await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await goNextRound(env, pg, rd); await annRestore(env, pg, s);
 }
 async function annAutoEnd(env, pg, at) {
   const s = await getS(env, pg);
@@ -461,11 +469,20 @@ async function adminAction(env, a, b, pg, role, me) {
         const i = +s.annI, ni = b.dir === 'prev' ? Math.max(-1, i - 1) : i + 1, qv = jparse(s.qv, {});
         if (qv.m) { // โหมดรูปประกาศเข้ารอบ: วิ่งสุ่ม → ประกาศทีละคน → รายชื่อ → VTR (ถัดไป = ข้ามไปขั้นต่อไป ก่อนหน้า = ย้อนกลับมาวิ่งสุ่ม)
           const now = Date.now();
+          if (qv.m === 'draw' && vxClean(jparse(s.vx, {})[qv.rid]).sh) { // โหมดมีช่วงโชว์ตัว: วิ่งสุ่ม → รูปคนที่ประกาศ (ค้างจนกดถัดไป) → จอว่าง → วิ่งสุ่มต่อ (bl: 0 = ค้างรูป, 1 = จอว่าง, 2 = วิ่งสุ่มหลังโชว์ตัว)
+            const bl = +qv.bl || 0, put = (ai, nb) => Promise.all([setS(env, pg, 'annI', ai), setS(env, pg, 'qv', JSON.stringify({ m: 'draw', rid: qv.rid, ts: now, bl: nb }))]);
+            if (b.dir === 'prev') { if (i >= 0) { if (bl === 0) await put(i - 1, i === 0 ? 0 : 2); else if (bl === 2) await put(i, 1); else await put(i, 0); } }
+            else if (i < 0) await put(0, 0);
+            else if (bl === 0) await put(i, 1);
+            else if (bl === 2) await put(i + 1, 0);
+            else if (i + 1 >= ids.length) { await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await goNextRound(env, pg, rd); await annRestore(env, pg, s); break; }
+            else await put(i, 2);
+            await setS(env, pg, 'annEnd', 0); break;
+          }
           if (b.dir === 'prev') { await setS(env, pg, 'annI', ni); await setS(env, pg, 'qv', JSON.stringify({ m: 'draw', rid: qv.rid, ts: now })); }
           else if (qv.m === 'draw') {
             if (ni >= ids.length) { // ประกาศครบ: รายชื่อ/VTR เล่นต่อบนจอเอง (จดรายชื่อไว้ใน qv) แล้วปิดสถานะประกาศ + ไปรอบใหม่ทันที
-              await setS(env, pg, 'qv', JSON.stringify({ m: 'list', rid: qv.rid, ts: now, ids }));
-              await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await goNextRound(env, pg, rd); break;
+              await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await goNextRound(env, pg, rd); await annRestore(env, pg, s); break;
             }
             else { await setS(env, pg, 'annI', ni); await setS(env, pg, 'qv', JSON.stringify({ m: 'draw', rid: qv.rid, ts: now })); }
           } else if (qv.m === 'list') await setS(env, pg, 'qv', JSON.stringify({ m: 'vtr', rid: qv.rid, ts: now }));
@@ -659,6 +676,7 @@ async function adminAction(env, a, b, pg, role, me) {
         for (const k of Object.keys(oo)) if (live.has(k)) on[k] = oo[k];
         on[nx.id] = ids.slice(); await setS(env, pg, 'ord', JSON.stringify(on));
       }
+      await setS(env, pg, 'annPre', JSON.stringify({ hide: s.hide, mode: s.mode, qv: jparse(s.qv, {}) }));
       await setS(env, pg, 'annWin', '0'); await setS(env, pg, 'ann', JSON.stringify(ids)); await setS(env, pg, 'annI', -1); await setS(env, pg, 'annAt', Date.now());
       await setS(env, pg, 'hide', '0'); await setS(env, pg, 'mode', 'current');
       // เปิดโหมดรูปประกาศเข้ารอบ ถ้ารอบนี้ติ๊กไว้และมีรูปที่ผูกกับผู้เข้าประกวดอย่างน้อย 1 รูป
@@ -686,7 +704,7 @@ async function adminAction(env, a, b, pg, role, me) {
       await setS(env, pg, 'annI', -1); await setS(env, pg, 'annAt', Date.now()); await setS(env, pg, 'annEnd', 0); await setS(env, pg, 'qv', '{}');
       await setS(env, pg, 'hide', '0'); await setS(env, pg, 'mode', 'current'); break;
     }
-    case 'annstop': { await setS(env, pg, 'qv', '{}'); await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await setS(env, pg, 'hide', '1'); break; }
+    case 'annstop': { await setS(env, pg, 'annPre', '{}'); await setS(env, pg, 'qv', '{}'); await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await setS(env, pg, 'hide', '1'); break; }
     case 'reset': { // ล้างข้อมูลซ้อม (เฉพาะแอดมินเวที/ผู้ดูแลหลัก — ไม่อยู่ใน PERM จึง CO-ADMIN สั่งไม่ได้) ไม่แตะรายชื่อ กรรมการ รหัส รูป ค่าตั้ง
       if (String(b.confirm || '').trim() !== 'ล้าง') return bad('พิมพ์คำว่า ล้าง เพื่อยืนยัน');
       const sc = !!b.scores, st = !!b.status, vt = !!b.votes;
