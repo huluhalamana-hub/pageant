@@ -554,7 +554,7 @@ async function adminAction(env, a, b, pg, role, me) {
       if (!(size > 0) || size > (kind === 'img' ? 4e6 : 6e7)) return bad(kind === 'img' ? 'รูปใหญ่เกิน 4 MB' : 'วิดีโอใหญ่เกิน 60 MB');
       const cnt = (await db.prepare('SELECT COUNT(*) n FROM vtr_items WHERE pg=?').bind(pg).first()).n; if (cnt >= 200) return bad('ไฟล์ VTR เต็มแล้ว (200 ไฟล์ต่อเวที)');
       const mp = (await db.prepare('SELECT COALESCE(MAX(pos),0) m FROM vtr_items WHERE pg=? AND rid=?').bind(pg, rid).first()).m;
-      const r = await db.prepare('INSERT INTO vtr_items(pg,rid,kind,mime,name,size,pos,ready,updated) VALUES(?,?,?,?,?,?,?,0,?)').bind(pg, rid, kind, mime, txt(b.name, 80), size, mp + 1, Date.now()).run();
+      const r = await db.prepare('INSERT INTO vtr_items(pg,rid,kind,mime,name,size,pos,ready,updated,cid) VALUES(?,?,?,?,?,?,?,0,?,?)').bind(pg, rid, kind, mime, txt(b.name, 80), size, mp + 1, Date.now(), +b.cid === -10 ? -10 : 0).run();
       return J({ ok: true, id: r.meta.last_row_id });
     }
     case 'vput': { // ส่งไฟล์ทีละก้อน (ก้อนละไม่เกิน VCH ไบต์ เป็น base64) ก้อนสุดท้ายเสร็จ = พร้อมใช้
