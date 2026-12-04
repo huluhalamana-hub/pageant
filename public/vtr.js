@@ -109,7 +109,7 @@ export function qScreen(host) {
       layer(`<img src="${esc(q.held)}" alt="">`, entering ? c.fi : c.hf);
     } else if (p === 'judge') { // แนะนำกรรมการ: กดถัดไปเองทีละคน เฟดข้ามกัน
       const it = (q.jl || [])[Math.min(q.ji, (q.jl || []).length - 1)], fd = entering ? c.fi : c.fx;
-      if (!it) layer('', fd); else if (it.k === 'i') layer(`<img src="${esc(it.u)}" alt="">`, fd); else playItem(it, g, c, fd, true);
+      if (!it) layer('', fd); else if (it.k === 'i') layer(`<img class="${c.zm ? 'z' : ''}" style="--zs:40s" src="${esc(it.u)}" alt="">`, fd); else playItem(it, g, c, fd, true);
     } else if (p === 'vend') { // ปิด VTR: เฟดข้ามเข้าฉากปิด ค้างครู่หนึ่ง แล้วเฟดดำออก
       if (q.vc && el < 20000) { await playItem(q.vc, g, c, c.fx, false); if (g !== gen) return; }
       endedTs = q.ts; exit(); return;
