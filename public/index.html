@@ -130,7 +130,7 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 .ncard.usa[data-pal=custom] .us-t2{background-image:linear-gradient(180deg,var(--tc),var(--tc))}
 .us-wrap{position:relative;display:flex;height:calc(725px * var(--k));}
 .ncard.usa.fo{animation:none}
-.ncard.usa.fo .us-wrap{animation:usWipeOut .8s cubic-bezier(.6,0,.8,.3) both}
+.ncard.usa.fo .us-wrap{animation:usFadeOut .6s ease-in both}
 .us-cap{display:block;position:relative;z-index:1;flex:none;height:100%;width:auto;filter:var(--sf)}
 .us-bar{position:relative;flex:none;margin:calc(148px * var(--k)) 0 0 calc(-40px * var(--k));height:calc(392px * var(--k));padding:0 290px 0 12px;display:flex;flex-direction:column;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 280px),transparent 100%);mask-image:linear-gradient(90deg,#000 calc(100% - 280px),transparent 100%)}
 .us-bar::before{content:"";position:absolute;inset:0;background:url(/us-body.jpg) 0 0/100% 100% no-repeat;filter:var(--sf);z-index:0}
@@ -144,14 +144,14 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 .us-c0{position:absolute;left:0;top:0;height:100%;width:calc(725px * var(--k) * 423 / 507);z-index:2;transform-origin:57% 47%;animation:usPop .7s cubic-bezier(.2,.9,.25,1.15) both,usC0 .4s .5s ease-in both}
 .us-ns{position:absolute;left:-1.8%;top:-.2%;width:118.4%;height:auto;filter:var(--sf)}
 
-.us-t1,.us-t2{animation:usTxt .5s .6s cubic-bezier(.2,.8,.2,1) both}
+.us-t1,.us-t2{animation:usTxt .45s .55s cubic-bezier(.2,.8,.2,1) both}
 .us-t2{animation-delay:.72s}
 .us-fx{position:absolute;inset:0;z-index:6;pointer-events:none}
 .us-fs,.us-fg,.us-fl{position:absolute;left:calc(343px * var(--k));top:calc(336px * var(--k))}
 .us-fs{left:calc(-11px * var(--k));top:calc(-1.4px * var(--k));width:calc(716px * var(--k));height:auto;transform-origin:50% 49.4%;mix-blend-mode:screen;filter:brightness(0) invert(1) drop-shadow(0 0 calc(18px * var(--k)) var(--glow,rgba(120,180,255,.9))) drop-shadow(0 0 calc(40px * var(--k)) var(--glow,rgba(120,180,255,.9)));opacity:0;animation:usStar 1s .02s ease-out both}
 .us-fg{width:calc(520px * var(--k));height:calc(520px * var(--k));transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(170,205,255,.55) 22%,rgba(90,140,255,0) 66%);mix-blend-mode:screen;opacity:0;animation:usGlow .9s ease-out both}
 .us-fl{height:calc(5px * var(--k));margin-top:calc(-2.5px * var(--k));width:calc(100% - 343px * var(--k));transform-origin:0 50%;border-radius:4px;background:linear-gradient(90deg,#fff 0,#fff 15%,var(--glow,rgba(150,200,255,.9)) 55%,rgba(255,255,255,0) 100%);box-shadow:0 0 calc(22px * var(--k)) calc(5px * var(--k)) var(--glow,rgba(150,200,255,.8));opacity:0;animation:usLine .95s .1s cubic-bezier(.3,.6,.2,1) both}
-.us-sh{position:absolute;inset:0;overflow:hidden;z-index:3;pointer-events:none}
+.us-sh{position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none}
 .us-sh::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:34%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));transform:translateX(-130%) skewX(-20deg);mix-blend-mode:screen;animation:usShine .9s .5s cubic-bezier(.4,.1,.3,1) both}
 @keyframes usCW{from{clip-path:inset(-60px 100% -60px 0)}to{clip-path:inset(-60px -60px -60px 0)}}
 @keyframes usFC{from{clip-path:inset(-90px 42.5% -90px -90px)}to{clip-path:inset(-90px -90px -90px -90px)}}
@@ -159,12 +159,13 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 @keyframes usRv{from{clip-path:inset(-80px calc(100% - 346px * var(--k)) -80px 0)}to{clip-path:inset(-80px -80px -80px 0)}}
 @keyframes usPop{0%{opacity:0;transform:scale(.15)}55%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:none}}
 @keyframes usBar{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(-40px -40px -40px 0)}}
-@keyframes usTxt{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@keyframes usTxt{from{opacity:0}to{opacity:1}}
 @keyframes usStar{0%{opacity:0;transform:scale(.1)}22%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.4)}}
 @keyframes usGlow{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
 @keyframes usLine{0%{opacity:0;transform:scaleX(0)}15%{opacity:1}70%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
 @keyframes usShine{from{transform:translateX(-130%) skewX(-20deg)}to{transform:translateX(420%) skewX(-20deg)}}
 @keyframes usWipe{from{clip-path:inset(-80px 100% -80px 0)}to{clip-path:inset(-80px -80px -80px 0)}}
+@keyframes usFadeOut{from{opacity:1}to{opacity:0}}
 @keyframes usWipeOut{from{clip-path:inset(-80px -80px -80px 0)}to{clip-path:inset(-80px 100% -80px 0)}}
 /* เพิ่มความคมชัดบนไลฟ์ */
 .cv{-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
