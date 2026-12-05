@@ -140,8 +140,8 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 .us-t2{font-size:34px;font-weight:600;letter-spacing:.07em;background-image:linear-gradient(180deg,#fff 0,#e4ecff 50%,#9db3e6 100%);filter:drop-shadow(0 1px 1px rgba(0,0,30,.8))}
 
 /* ===== อนิเมชันเปิดแถบชื่อ: ดาวสว่างวาบ + เส้นแสงพุ่ง + แถบเผยตามแสง ===== */
-.us-rv{position:relative;display:flex;flex:none;height:100%;z-index:1;animation:usRv .95s .3s cubic-bezier(.3,.55,.3,1) both}
-.us-c0{position:absolute;left:0;top:0;height:100%;width:calc(725px * var(--k) * 423 / 507);z-index:1;transform-origin:57% 47%;animation:usPop .7s cubic-bezier(.2,.9,.25,1.15) both,usC0 .35s .32s ease-in both}
+.us-rv{position:relative;display:flex;flex:none;height:100%;z-index:1;animation:usRv .95s .2s cubic-bezier(.4,.1,.3,1) both}
+.us-c0{position:absolute;left:0;top:0;height:100%;width:calc(725px * var(--k) * 423 / 507);z-index:2;transform-origin:57% 47%;animation:usPop .7s cubic-bezier(.2,.9,.25,1.15) both,usC0 .4s .5s ease-in both}
 .us-ns{position:absolute;left:-1.8%;top:-.2%;width:118.4%;height:auto;filter:var(--sf)}
 
 .us-t1,.us-t2{animation:usTxt .5s .6s cubic-bezier(.2,.8,.2,1) both}
@@ -156,7 +156,7 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 @keyframes usCW{from{clip-path:inset(-60px 100% -60px 0)}to{clip-path:inset(-60px -60px -60px 0)}}
 @keyframes usFC{from{clip-path:inset(-90px 42.5% -90px -90px)}to{clip-path:inset(-90px -90px -90px -90px)}}
 @keyframes usC0{from{opacity:1}to{opacity:0}}
-@keyframes usRv{from{clip-path:inset(-80px 100% -80px 0)}to{clip-path:inset(-80px -80px -80px 0)}}
+@keyframes usRv{from{clip-path:inset(-80px calc(100% - 346px * var(--k)) -80px 0)}to{clip-path:inset(-80px -80px -80px 0)}}
 @keyframes usPop{0%{opacity:0;transform:scale(.15)}55%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:none}}
 @keyframes usBar{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(-40px -40px -40px 0)}}
 @keyframes usTxt{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
