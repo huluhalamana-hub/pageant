@@ -151,8 +151,15 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 .us-fs{left:calc(-11px * var(--k));top:calc(-1.4px * var(--k));width:calc(716px * var(--k));height:auto;transform-origin:50% 49.4%;mix-blend-mode:screen;filter:brightness(0) invert(1) drop-shadow(0 0 calc(18px * var(--k)) var(--glow,rgba(120,180,255,.9))) drop-shadow(0 0 calc(40px * var(--k)) var(--glow,rgba(120,180,255,.9)));opacity:0;animation:usStar 1s .02s ease-out both}
 .us-fg{width:calc(520px * var(--k));height:calc(520px * var(--k));transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(170,205,255,.55) 22%,rgba(90,140,255,0) 66%);mix-blend-mode:screen;opacity:0;animation:usGlow .9s ease-out both}
 .us-fl{height:calc(5px * var(--k));margin-top:calc(-2.5px * var(--k));width:calc(100% - 343px * var(--k));transform-origin:0 50%;border-radius:4px;background:linear-gradient(90deg,#fff 0,#fff 15%,var(--glow,rgba(150,200,255,.9)) 55%,rgba(255,255,255,0) 100%);box-shadow:0 0 calc(22px * var(--k)) calc(5px * var(--k)) var(--glow,rgba(150,200,255,.8));opacity:0;animation:usLine .95s .1s cubic-bezier(.3,.6,.2,1) both}
+/* แสงวาวต่อเนื่อง: เริ่มจากกลางดาว วิ่งผ่านแผ่นหัว (.us-shc) แล้วต่อเข้าแถบ (.us-sh) ด้วยจังหวะเดียวกัน · ตัวหนังสืออยู่เหนือแสง */
+.us-wrap{--capw:calc(725px * var(--k) * 423 / 507);--bl:calc(var(--capw) - 40px * var(--k));--sw:calc(360px * var(--k));--sx0:calc(343px * var(--k) - var(--sw) * .5);--sx1:calc(var(--bl) + var(--bw,900px) + var(--sw));--so:calc(var(--capw) * .018)}
 .us-sh{position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none}
-.us-sh::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:34%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));transform:translateX(-130%) skewX(-20deg);mix-blend-mode:screen;animation:usShine .9s .5s cubic-bezier(.4,.1,.3,1) both}
+.us-shc{position:absolute;left:0;top:0;height:100%;width:var(--capw);overflow:hidden;z-index:2;pointer-events:none;-webkit-mask:url(/us-cap.png) 0 0/100% 100% no-repeat;mask:url(/us-cap.png) 0 0/100% 100% no-repeat}
+.us-shs{position:absolute;left:-1.8%;top:-.2%;width:118.4%;aspect-ratio:640/621;overflow:hidden;z-index:3;pointer-events:none;-webkit-mask:url(/us-star.png) 0 0/100% 100% no-repeat;mask:url(/us-star.png) 0 0/100% 100% no-repeat}
+.us-sh::after,.us-shc::after,.us-shs::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:var(--sw);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));mix-blend-mode:screen;will-change:transform}
+.us-shc::after{transform:translateX(var(--sx0)) skewX(-20deg);animation:usShineC 1.1s .38s cubic-bezier(.5,.05,.35,1) both}
+.us-shs::after{transform:translateX(calc(var(--sx0) + var(--so))) skewX(-20deg);animation:usShineS 1.1s .38s cubic-bezier(.5,.05,.35,1) both}
+.us-sh::after{transform:translateX(calc(var(--sx0) - var(--bl))) skewX(-20deg);animation:usShineB 1.1s .38s cubic-bezier(.5,.05,.35,1) both}
 @keyframes usCW{from{clip-path:inset(-60px 100% -60px 0)}to{clip-path:inset(-60px -60px -60px 0)}}
 @keyframes usFC{from{clip-path:inset(-90px 42.5% -90px -90px)}to{clip-path:inset(-90px -90px -90px -90px)}}
 @keyframes usC0{from{opacity:1}to{opacity:0}}
@@ -163,7 +170,9 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 @keyframes usStar{0%{opacity:0;transform:scale(.1)}22%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.4)}}
 @keyframes usGlow{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
 @keyframes usLine{0%{opacity:0;transform:scaleX(0)}15%{opacity:1}70%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
-@keyframes usShine{from{transform:translateX(-130%) skewX(-20deg)}to{transform:translateX(420%) skewX(-20deg)}}
+@keyframes usShineC{from{transform:translateX(var(--sx0)) skewX(-20deg)}to{transform:translateX(var(--sx1)) skewX(-20deg)}}
+@keyframes usShineS{from{transform:translateX(calc(var(--sx0) + var(--so))) skewX(-20deg)}to{transform:translateX(calc(var(--sx1) + var(--so))) skewX(-20deg)}}
+@keyframes usShineB{from{transform:translateX(calc(var(--sx0) - var(--bl))) skewX(-20deg)}to{transform:translateX(calc(var(--sx1) - var(--bl))) skewX(-20deg)}}
 @keyframes usWipe{from{clip-path:inset(-80px 100% -80px 0)}to{clip-path:inset(-80px -80px -80px 0)}}
 @keyframes usFadeOut{from{opacity:1}to{opacity:0}}
 @keyframes usWipeOut{from{clip-path:inset(-80px -80px -80px 0)}to{clip-path:inset(-80px 100% -80px 0)}}
