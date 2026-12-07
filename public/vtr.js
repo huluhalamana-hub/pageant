@@ -83,7 +83,13 @@ export function qScreen(host) {
 
   const runVtr = async (g, c, fade, op) => {
     if (op) { await playItem(op, g, c, fade, false); if (g !== gen) return; fade = c.fx; } // ฉากเปิด VTR แล้วเฟดข้ามเข้า VTR จริง
-    const items = q.vtr; if (!items.length) { layer('', fade); return; }
+    const items = q.vtr; if (!items.length) { if (q.once) { endedTs = q.ts; exit(); } else layer('', fade); return; }
+    if (q.once) { // เล่นครั้งเดียว: ไล่ทุกไฟล์ตามลำดับ จบแล้วเฟดออกเองและแจ้งเซิร์ฟเวอร์
+      for (const it of items) { await playItem(it, g, c, fade, false); if (g !== gen) return; fade = c.fx; }
+      const ts = q.ts; endedTs = ts; exit();
+      try { fetch('/api/vdone', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pg: +new URLSearchParams(location.search).get('pg') || 0, ts})}).catch(() => {}); } catch (e) {}
+      return;
+    }
     let i = 0;
     while (g === gen) {
       const r = await playItem(items[i % items.length], g, c, fade, items.length === 1); i++;
@@ -148,6 +154,7 @@ export function qScreen(host) {
     async update(q2, sn) {
       if (!q2) { if (on) exit(); return; }
       if (sn) off = sn - Date.now();
+      if (q2.m === 'vtr' && q2.once && q2.ts === endedTs) return; // VTR แบบครั้งเดียวเล่นจบแล้ว ไม่เปิดซ้ำ
       if (q2.m === 'vend' && (q2.ts === endedTs || Date.now() + off - q2.ts > 40000)) return; // ฉากปิดเล่นจบแล้ว/เก่าเกิน (เช่นรีเฟรชจอ) ไม่ต้องเปิดซ้ำ
       const sg = JSON.stringify([q2.m, q2.ts, q2.annI, q2.n, q2.held, q2.pool.length, q2.vtr.map(x => x.u + x.sec), q2.list.map(x => x.no), q2.bg, q2.cfg, q2.bl, q2.big, q2.ji, q2.vo && q2.vo.u, q2.vc && q2.vc.u, (q2.jl || []).map(x => x.u)]);
       const same = sg === sig && on; q = q2;

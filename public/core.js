@@ -138,13 +138,13 @@ function qVM(p) {
   const pool = [...imgOf].filter(([cid]) => inR(p, rid, byId.get(cid)) && !done.has(cid)).map(([, u]) => u);
   const held = qv.m === 'draw' && +p.annI >= 0 && ann[+p.annI] ? (imgOf.get(ann[+p.annI]) || null) : null;
   // VTR: รูป/วิดีโอทั่วไป + ของคนที่ผ่านเข้ารอบ (คนที่ไม่เข้ารอบถูกตัดออก) ส่วนรูปพื้นหลังรายชื่อ (cid = -1) ไม่ขึ้นใน VTR
-  const vtr = items.filter(x => x.cid === 0 || (x.cid > 0 && byId.has(x.cid) && inR(p, rid, byId.get(x.cid)) && !gr(p, rid, x.cid).out)).map(x => ({k: x.k, u: x.u, sec: x.sec}));
+  const vtr = qv.clip ? items.filter(x => x.id === +qv.clip && x.cid === -20).map(x => ({k: x.k, u: x.u, sec: x.sec})) : items.filter(x => x.cid === 0 || (x.cid > 0 && byId.has(x.cid) && inR(p, rid, byId.get(x.cid)) && !gr(p, rid, x.cid).out)).map(x => ({k: x.k, u: x.u, sec: x.sec}));
   let list = ann.map(id => byId.get(id)).filter(Boolean).map(c => ({no: c.no, name: c.name, country: c.country}));
   if (cfg.lo === 'az') list = list.slice().sort((a, b) => String(a.country || a.name).localeCompare(String(b.country || b.name), 'en', {sensitivity: 'base'}) || String(a.name).localeCompare(String(b.name), 'en', {sensitivity: 'base'}));
   const bgs = items.filter(x => x.cid === -1 && x.k === 'i'), bg = ((bgs.find(x => x.rid === rid) || bgs[bgs.length - 1]) || {}).u || null;
   const fl = x => ({k: x.k, u: x.u, sec: x.sec}), slot = c => { const l = items.filter(x => x.cid === c); return l.length ? fl(l.reduce((a, x) => x.id > a.id ? x : a)) : null; };
   const jl = items.filter(x => x.cid === -10).map(fl); // แนะนำกรรมการ: เรียงตามลำดับในกล่อง VTR กรรมการ (ไม่ปนใน vtr ปกติ)
-  return {m: qv.m, ts: qv.ts || 0, annI: +p.annI, n: ann.length, cfg, pool, held, vtr, list, bg, col: p.col, big: p.big === 'name' ? 'name' : 'country', vo: slot(-2), vc: slot(-3), jl, ji: Math.max(0, +qv.ji || 0), bl: +qv.bl || 0};
+  return {m: qv.m, ts: qv.ts || 0, once: qv.once ? 1 : 0, annI: +p.annI, n: ann.length, cfg, pool, held, vtr, list, bg, col: p.col, big: p.big === 'name' ? 'name' : 'country', vo: qv.clip ? null : slot(-2), vc: qv.clip ? null : slot(-3), jl, ji: Math.max(0, +qv.ji || 0), bl: +qv.bl || 0};
 }
 function buildDisplay0(p, opts) {
   const force = !!(opts && opts.force);
