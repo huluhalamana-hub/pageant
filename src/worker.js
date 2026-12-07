@@ -53,7 +53,7 @@ const PERM = {
   addc: 'edit', addcs: 'edit', editc: 'edit', editcs: 'edit', delc: 'edit', delmany: 'edit', addj: 'edit', editj: 'edit', jcode: 'edit', delj: 'edit', rdadd: 'edit', rdren: 'edit', rddel: 'edit', intotal: 'edit', rjskip: 'edit', img: 'edit',
   setscores: 'scores', clearscores: 'scores', savevotes: 'scores', pkclear: 'scores', pkset: 'advance',
   out: 'advance', outmany: 'advance', rd: 'advance', qualify: 'advance', qundo: 'advance', qset: 'advance', qord: 'advance',
-  vnew: 'edit', vput: 'edit', vedit: 'edit', vmove: 'edit', vdel: 'edit', vset: 'edit', vopen: 'screen', vclose: 'screen', iopen: 'screen', inext: 'screen', iprev: 'screen', iclose: 'screen',
+  vnew: 'edit', vput: 'edit', vedit: 'edit', vmove: 'edit', vdel: 'edit', vset: 'edit', vopen: 'screen', vplay: 'screen', vstop: 'screen', vclose: 'screen', iopen: 'screen', inext: 'screen', iprev: 'screen', iclose: 'screen',
   cur: 'screen', annwin: 'screen', step: 'screen', reveal: 'screen', revmany: 'screen', annstart: 'screen', annstop: 'screen', jopen: 'screen',
   coadd: 'admin', coedit: 'admin', cocode: 'admin', codel: 'admin',
 };
@@ -571,7 +571,7 @@ async function adminAction(env, a, b, pg, role, me) {
       if (!(size > 0) || size > (kind === 'img' ? 4e6 : 6e7)) return bad(kind === 'img' ? 'รูปใหญ่เกิน 4 MB' : 'วิดีโอใหญ่เกิน 60 MB');
       const cnt = (await db.prepare('SELECT COUNT(*) n FROM vtr_items WHERE pg=?').bind(pg).first()).n; if (cnt >= 200) return bad('ไฟล์ VTR เต็มแล้ว (200 ไฟล์ต่อเวที)');
       const mp = (await db.prepare('SELECT COALESCE(MAX(pos),0) m FROM vtr_items WHERE pg=? AND rid=?').bind(pg, rid).first()).m;
-      const r = await db.prepare('INSERT INTO vtr_items(pg,rid,kind,mime,name,size,pos,ready,updated,cid) VALUES(?,?,?,?,?,?,?,0,?,?)').bind(pg, rid, kind, mime, txt(b.name, 80), size, mp + 1, Date.now(), +b.cid === -10 ? -10 : 0).run();
+      const r = await db.prepare('INSERT INTO vtr_items(pg,rid,kind,mime,name,size,pos,ready,updated,cid) VALUES(?,?,?,?,?,?,?,0,?,?)').bind(pg, rid, kind, mime, txt(b.name, 80), size, mp + 1, Date.now(), [-10, -20].includes(+b.cid) ? +b.cid : 0).run();
       return J({ ok: true, id: r.meta.last_row_id });
     }
     case 'vput': { // ส่งไฟล์ทีละก้อน (ก้อนละไม่เกิน VCH ไบต์ เป็น base64) ก้อนสุดท้ายเสร็จ = พร้อมใช้
@@ -595,7 +595,8 @@ async function adminAction(env, a, b, pg, role, me) {
     case 'vedit': { // เปลี่ยนผู้เข้าประกวดที่ผูก (0 = ทั่วไป, -1 = พื้นหลังรายชื่อ) และเวลาค้างของรูปชิ้นนี้
       await ensureVtr(env);
       const it = await db.prepare('SELECT id FROM vtr_items WHERE id=? AND pg=?').bind(id, pg).first(); if (!it) return bad('ไม่พบไฟล์');
-      if ('cid' in b) { const c = Math.floor(+b.cid) || 0; if (c > 0 && !(await own(env, 'contestants', c, pg))) return bad('ไม่พบผู้เข้าประกวด'); await db.prepare('UPDATE vtr_items SET cid=? WHERE id=?').bind(c < 0 ? ([-2, -3, -10].includes(c) ? c : -1) : c, id).run(); }
+      if ('cid' in b) { const c = Math.floor(+b.cid) || 0; if (c > 0 && !(await own(env, 'contestants', c, pg))) return bad('ไม่พบผู้เข้าประกวด'); await db.prepare('UPDATE vtr_items SET cid=? WHERE id=?').bind(c < 0 ? ([-2, -3, -10, -20].includes(c) ? c : -1) : c, id).run(); }
+      if ('name' in b) await db.prepare('UPDATE vtr_items SET name=? WHERE id=?').bind(txt(b.name, 80), id).run();
       if ('sec' in b) { const v = +b.sec; await db.prepare('UPDATE vtr_items SET sec=? WHERE id=?').bind(Number.isFinite(v) ? Math.min(120, Math.max(0, v)) : 0, id).run(); }
       break;
     }
@@ -613,6 +614,16 @@ async function adminAction(env, a, b, pg, role, me) {
       const it = await db.prepare('SELECT id FROM vtr_items WHERE id=? AND pg=?').bind(id, pg).first(); if (!it) return bad('ไม่พบไฟล์');
       await db.prepare('DELETE FROM vtr_blobs WHERE item=?').bind(id).run(); await db.prepare('DELETE FROM vtr_items WHERE id=?').bind(id).run(); break;
     }
+    case 'vplay': { // เล่น VTR ครั้งเดียว: เฟดเข้า → เล่นจนจบ → เฟดออกเอง (จอแจ้งกลับด้วย /api/vdone เพื่อล้างสถานะ ไม่ให้เล่นซ้ำตอนรีเฟรช) · ใส่ clip = เลขไฟล์ใน "VTR แยก" จะเล่นเฉพาะไฟล์นั้น (ไม่ผูกรอบ/คน)
+      if (b.clip != null) {
+        await ensureVtr(env);
+        const it = await db.prepare('SELECT id FROM vtr_items WHERE id=? AND pg=? AND cid=-20 AND ready=1').bind(+b.clip, pg).first(); if (!it) return bad('ไม่พบไฟล์ VTR แยก');
+        await setS(env, pg, 'qv', JSON.stringify({ m: 'vtr', rid: rd ? rd.id : 0, ts: Date.now(), once: 1, clip: it.id })); break;
+      }
+      if (!rd) break;
+      await setS(env, pg, 'qv', JSON.stringify({ m: 'vtr', rid: rd.id, ts: Date.now(), once: 1 })); break;
+    }
+    case 'vstop': { await setS(env, pg, 'qv', '{}'); break; } // หยุด/เฟดออกทันที (ไม่เล่นฉากปิด VTR)
     case 'vopen': { // เปิด VTR ของรอบนี้ทันที (ค้างจนกว่าจะกดปิด)
       if (!rd) break;
       await setS(env, pg, 'qv', JSON.stringify({ m: 'vtr', rid: rd.id, ts: Date.now() })); break;
@@ -940,6 +951,12 @@ export default {
       if (p === 'display' && m === 'GET') {
         const sn = await snapshot(env, +url.searchParams.get('pg') || 0); if (!sn) return J({ error: 'ไม่พบเวที' }, 404);
         return J({ ...buildDisplay(sn), sn: Date.now() });
+      }
+      if (p === 'vdone' && m === 'POST') { // จอแจ้งว่าเล่น VTR (แบบครั้งเดียว) จบแล้ว: ล้างสถานะเฉพาะเมื่อยังเป็นรอบเล่นเดิม (ts ตรงกัน) จึงไม่มีผลกับการเปิดครั้งใหม่
+        const b = await req.json().catch(() => ({})), pgx = +b.pg || 0; if (!pgx) return J({ ok: true });
+        const qv = jparse((await getS(env, pgx)).qv, {});
+        if (qv.m === 'vtr' && qv.once && +qv.ts === +b.ts) { await setS(env, pgx, 'qv', '{}'); await bump(env, pgx); }
+        return J({ ok: true });
       }
       const vm = p.match(/^vtr\/(\d+)$/);
       if (vm && m === 'GET') { // รูป/วิดีโอ VTR: รองรับ Range เพื่อให้วิดีโอกรอได้ ส่งทีละไม่เกิน ~3 MB
