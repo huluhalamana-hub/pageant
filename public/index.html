@@ -117,6 +117,8 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 /* การ์ดชื่อสไตล์แถบดาว (ล่างซ้าย · พื้นผิวจากภาพจริง · ปลายแถบเฟดหาย) */
 .ncard.usa{left:90px;right:auto;bottom:70px;text-align:left;text-shadow:none;font-family:"Nunito Sans","Prompt",system-ui,sans-serif;font-stretch:125%;font-variation-settings:"wdth" 125;
 --k:.42;--ta:#0a3aa8;--tb:#c4121f;--glow:rgba(90,140,255,.5);--sf:hue-rotate(0deg)}
+.ncard.usa.rt{left:auto;right:90px;transform:scaleX(-1)} /* ขวาล่าง: กลับด้านทั้งชิ้น (ดาวอยู่ขวา แถบวิ่งไปซ้าย) แล้วกลับตัวหนังสือให้อ่านปกติ */
+.ncard.usa.rt .us-t1,.ncard.usa.rt .us-t2{transform:scaleX(-1)}
 .ncard.usa:not(.fo){animation:none}
 .ncard.usa[data-pal=gold]{--ta:#6e4300;--tb:#b86a00;--glow:rgba(255,200,90,.5);--sf:grayscale(1) sepia(1) saturate(2.2) hue-rotate(-8deg) brightness(1.1)}
 .ncard.usa[data-pal=emerald]{--ta:#004d40;--tb:#1b7a2a;--glow:rgba(80,255,170,.45);--sf:grayscale(1) sepia(1) saturate(2.4) hue-rotate(95deg) brightness(1.05)}

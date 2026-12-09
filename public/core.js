@@ -127,6 +127,7 @@ export const vxCfg = (p, rid) => ({...VXD, ...((((p.vx || {}).cfg) || {})[rid] |
 // ข้อมูลที่จอต้องใช้วาดโหมดรูปเต็มจอ (ตัวจับเวลา/เฟด/วิ่งสุ่มทำฝั่งจอเอง ไฟล์ vtr.js)
 function qVM(p) {
   const qv = (p.vx || {}).qv; if (!qv || !qv.m) return null;
+  if (qv.m === 'vend' && Date.now() - (qv.ts || 0) > 45000) return null; // ฉากปิด VTR ที่เล่นจบนานแล้ว ไม่บังการ์ดชื่อ/แถบคะแนนอีก
   const rid = qv.rid || p.round, cfg = vxCfg(p, rid), all = ((p.vx || {}).items || []);
   // รูปของคน (cid > 0) ใช้ร่วมทุกรอบ: ถ้ารอบนี้มีรูปของคนนั้นใช้ของรอบนี้ ไม่มีก็ใช้ชุดจากรอบล่าสุดที่เคยอัป · ไฟล์ทั่วไป/พื้นหลังก็ใช้ร่วมทุกรอบ (พื้นหลัง: ใช้ของรอบนี้ก่อน ไม่มีก็ใช้อันล่าสุดที่เคยอัป)
   const src = new Map(); all.forEach(x => { if (x.cid > 0) { const o = src.get(x.cid); if (o === undefined || (o !== rid && (x.rid === rid || x.rid > o))) src.set(x.cid, x.rid); } });
@@ -188,7 +189,7 @@ export function buildDisplay(p, opts) {
   const vm = buildDisplay0(p, opts), big = p.big === 'name' ? 'name' : 'country';
   if (vm.bar) vm.bar.big = big;
   if (vm.bar && vm.bar.ao && vm.logo !== null) vm.bar.lg = true; // มีโลโก้มุมขวาบน → เลื่อนตัวเลขหลบ
-  if (vm.card) { vm.card.big = big; vm.card.ns = p.ns === 'usa' ? 'usa' : 'classic'; vm.card.pal = p.nsPal || 'usa'; vm.card.col = p.nsCol || ''; vm.card.all = (p.C || []).map(c => ({name: c.name, country: c.country})); }
+  if (vm.card) { vm.card.big = big; vm.card.ns = p.ns === 'usa' ? 'usa' : 'classic'; vm.card.pal = p.nsPal || 'usa'; vm.card.col = p.nsCol || ''; vm.card.pos = p.nsPos === 'r' ? 'r' : 'l'; vm.card.all = (p.C || []).map(c => ({name: c.name, country: c.country})); }
   if (vm.sum) vm.sum.big = big;
   return vm;
 }

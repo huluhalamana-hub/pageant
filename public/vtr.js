@@ -83,11 +83,11 @@ export function qScreen(host) {
 
   const runVtr = async (g, c, fade, op) => {
     if (op) { await playItem(op, g, c, fade, false); if (g !== gen) return; fade = c.fx; } // ฉากเปิด VTR แล้วเฟดข้ามเข้า VTR จริง
-    const items = q.vtr; if (!items.length) { if (q.once) { endedTs = q.ts; exit(); } else layer('', fade); return; }
+    const items = q.vtr; if (!items.length) { if (q.once) { endedTs = q.ts; exit(); vdone(q.ts); } else layer('', fade); return; }
     if (q.once) { // เล่นครั้งเดียว: ไล่ทุกไฟล์ตามลำดับ จบแล้วเฟดออกเองและแจ้งเซิร์ฟเวอร์
       for (const it of items) { await playItem(it, g, c, fade, false); if (g !== gen) return; fade = c.fx; }
       const ts = q.ts; endedTs = ts; exit();
-      try { fetch('/api/vdone', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pg: +new URLSearchParams(location.search).get('pg') || 0, ts})}).catch(() => {}); } catch (e) {}
+      vdone(ts);
       return;
     }
     let i = 0;
@@ -101,6 +101,7 @@ export function qScreen(host) {
   // สุ่มรูปใส่ im ทุก 75ms (ใช้ทั้งตอนวิ่งสุ่มและตอนเฟดดำก่อนขึ้นรูปคนที่ประกาศ ให้วิ่งต่อเนื่องไม่ค้าง)
   const shuffle = (im, pool) => { let last = im.getAttribute('src') || ''; clearInterval(drw); drw = setInterval(() => { let u = pool[Math.floor(Math.random() * pool.length)]; if (pool.length > 1 && u === last) u = pool[(pool.indexOf(u) + 1) % pool.length]; last = u; im.src = u; }, 75); };
   let lastP = '', endedTs = -1;
+  const vdone = ts => { try { fetch('/api/vdone', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pg: +new URLSearchParams(location.search).get('pg') || 0, ts})}).catch(() => {}); } catch (e) {} };
   const run = async (entering) => {
     stop(); const g = gen, c = q.cfg, t0 = Date.now(), el = t0 + off - q.ts, {p, next} = phaseOf(q, el);
     const prev = lastP; lastP = p;
@@ -129,7 +130,7 @@ export function qScreen(host) {
       if (!it) layer('', fd); else if (it.k === 'i') layer(`<img class="${c.zm ? 'z' : ''}" style="--zs:40s" src="${esc(it.u)}" alt="">`, fd); else playItem(it, g, c, fd, true);
     } else if (p === 'vend') { // ปิด VTR: เฟดข้ามเข้าฉากปิด ค้างครู่หนึ่ง แล้วเฟดดำออก
       if (q.vc && el < 20000) { await playItem(q.vc, g, c, c.fx, false); if (g !== gen) return; }
-      endedTs = q.ts; exit(); return;
+      endedTs = q.ts; exit(); vdone(q.ts); return; // แจ้งเซิร์ฟเวอร์ให้ล้างสถานะ "ฉากปิด" ไม่งั้นสถานะค้างแล้วบังการ์ดชื่อ/แถบคะแนนจนกว่าจะกดซ้ำ
     } else if (p === 'list') {
       layer(listHTML(q), entering ? c.fi : 0.5);
     } else { // vtr: มาจากรายชื่อ/รูป = เฟดดำก่อนแล้วค่อยขึ้น VTR
@@ -155,7 +156,8 @@ export function qScreen(host) {
       if (!q2) { if (on) exit(); return; }
       if (sn) off = sn - Date.now();
       if (q2.m === 'vtr' && q2.once && q2.ts === endedTs) return; // VTR แบบครั้งเดียวเล่นจบแล้ว ไม่เปิดซ้ำ
-      if (q2.m === 'vend' && (q2.ts === endedTs || Date.now() + off - q2.ts > 40000)) return; // ฉากปิดเล่นจบแล้ว/เก่าเกิน (เช่นรีเฟรชจอ) ไม่ต้องเปิดซ้ำ
+      if (q2.m === 'vend' && q2.ts === endedTs) return;
+      if (q2.m === 'vend' && Date.now() + off - q2.ts > 40000) { endedTs = q2.ts; vdone(q2.ts); return; } // ฉากปิดเล่นจบแล้ว/เก่าเกิน (เช่นรีเฟรชจอ) ไม่ต้องเปิดซ้ำ
       const sg = JSON.stringify([q2.m, q2.ts, q2.annI, q2.n, q2.held, q2.pool.length, q2.vtr.map(x => x.u + x.sec), q2.list.map(x => x.no), q2.bg, q2.cfg, q2.bl, q2.big, q2.ji, q2.vo && q2.vo.u, q2.vc && q2.vc.u, (q2.jl || []).map(x => x.u)]);
       const same = sg === sig && on; q = q2;
       q2.pool.forEach(pre); q2.vtr.forEach(x => x.k === 'i' && pre(x.u)); pre(q2.held); pre(q2.bg); [q2.vo, q2.vc, ...(q2.jl || [])].forEach(x => x && x.k === 'i' && pre(x.u));
