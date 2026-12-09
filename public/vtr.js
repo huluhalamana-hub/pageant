@@ -133,7 +133,7 @@ export function qScreen(host) {
     } else if (p === 'list') {
       layer(listHTML(q), entering ? c.fi : 0.5);
     } else { // vtr: มาจากรายชื่อ/รูป = เฟดดำก่อนแล้วค่อยขึ้น VTR
-      let fade = entering ? c.fi : c.fi;
+      let fade = entering ? 0 : c.fi;
       if (!entering && prev !== 'vtr') { layer('', c.fo); await sleep(c.fo * 1000 + 80); if (g !== gen) return; }
       runVtr(g, c, fade, q.vo && el < 20000 ? q.vo : null);
     }
@@ -164,7 +164,7 @@ export function qScreen(host) {
       if (!on) {
         on = true; [...st.children].forEach(kill); host.style.pointerEvents = 'auto';
         host.style.transition = q.cfg.fi > 0 ? `opacity ${q.cfg.fi}s linear` : 'none'; host.style.opacity = 1;
-        await sleep(q.cfg.fi * 1000 + 40); if (v !== ver) return;
+        if (q.m !== 'vtr') { await sleep(q.cfg.fi * 1000 + 40); if (v !== ver) return; } // VTR: เริ่มเล่นพร้อมเฟดเข้าเลย (ตัวจอเฟดเอง เลเยอร์ไม่เฟดซ้ำ)
         run(true);
       } else run(false);
     },
