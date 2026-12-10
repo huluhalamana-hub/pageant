@@ -1,5 +1,6 @@
 import { actJ, fmtn, fmt3, key, gs, gr, inR, vscoreG, vsRound, calc, colsCfg, sumData, buildDisplay, qcfgOf, qualPlan, vxCfg } from './core.js';
 import { qScreen } from './vtr.js';
+const BUILD = 'v80'; // ต้องตรงกับ BUILD ใน worker.js: จอไลฟ์ที่เปิดค้างไว้ก่อนอัปเดตจะรีโหลดตัวเองให้ใช้โค้ดใหม่
 
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,18 +10,29 @@ function fit() { document.querySelectorAll('.sw').forEach(w => { const c = w.que
 
 /* ---------- จอไลฟ์ ---------- */
 const topbar = (t, back) => `<div class="top noprint"><div><b>${t}</b></div><div class="row">${back ? '<button data-a="back">← ผู้ดูแลหลัก</button>' : ''}<button data-a="logout">ออกจากระบบ</button></div></div>`;
+// ลำดับผู้เข้าประกวดของรอบนี้ (เหมือนฝั่งเซิร์ฟเวอร์ตอนกดถัดไป): ตัดคนที่ตกรอบแล้ว → เรียงตามเลขที่ → ถ้ามีลำดับประกาศจากรอบก่อนก็เรียงตามนั้น (รอบแรกเรียงตามเลขที่เสมอ)
+function nextV(p) {
+  if (p.annOn || p.mode === 'ranking') return '';
+  const rid = p.round, act = p.C.filter(x => inR(p, rid, x)).map(x => x.id), a = p.ordC || [];
+  let l = act;
+  if (qcfgOf(p, rid).ob !== 'n' && a.length && !(p.rounds[0] && p.rounds[0].id === rid)) { const pos = new Map(a.map((x, i) => [x, i])); l = act.map((x, i) => ({x, k: pos.has(x) ? pos.get(x) : a.length, i})).sort((u, v) => u.k - v.k || u.i - v.i).map(u => u.x); }
+  if (!l.length) return '';
+  const i = l.indexOf(p.cur), nx = i < 0 ? p.C.find(x => x.id === l[0]) : (i + 1 < l.length ? p.C.find(x => x.id === l[i + 1]) : null);
+  const who = nx ? `<b>${esc(nx.country || nx.name)}</b>${nx.country ? ` · ${esc(nx.name)}` : ''} <span class="mu">(หมายเลข ${esc(nx.no)})</span>` : '<b>— ไม่มีแล้ว (คนสุดท้ายของรอบนี้)</b>';
+  return `<div style="margin:8px 0;padding:8px 10px;border:1px solid var(--bd);border-radius:10px"><span class="mu">${i < 0 ? 'ยังไม่ได้เลือกใคร · กดถัดไปจะขึ้น' : `ลำดับที่ ${i + 1}/${l.length} · คนถัดไป`}:</span> ${who}</div>`;
+}
 function liveV(p) {
   const c = p.C.find(x => x.id === p.cur), rs = c ? gr(p, p.round, c.id) : null;
   const st = p.hide ? 'ซ่อนแถบคะแนนอยู่ (ชื่อรอบและโลโก้ที่เปิดไว้ยังแสดง)' : !c || !inR(p, p.round, c) ? 'แสดงเฉพาะชื่อรอบ (ยังไม่ได้เลือกผู้เข้าประกวด)' : qcfgOf(p, p.round).nm ? ({name: 'แถบรูปและชื่อของ ' + c.name, card: 'การ์ดชื่อของ ' + c.name + ' (เฟดหายเองตามเวลา)'}[p.pre] || 'จอว่างเปล่า') + ' (รอบนี้ไม่แสดงคะแนนบนจอ)' : rs.rev ? 'กำลังแสดงคะแนนของ ' + c.name : ({name: 'แสดงเฉพาะชื่อ รอเปิดคะแนน', dash: 'แสดงช่องคะแนนเป็นขีด รอเปิดคะแนน', none: 'จอว่างเปล่า รอเปิดคะแนน', card: 'การ์ดชื่อ (เฟดหายเองแล้วจอว่าง) รอเปิดคะแนน'})[p.pre || 'dash'];
   return `<p class="mu" style="margin:8px 0">สถานะจอตอนนี้: <b>${esc(st)}</b><br>ชื่อรอบที่มุมซ้ายบนและโลโก้ (ถ้าเปิดไว้) แสดงตลอด ตอนยังไม่เลือกผู้เข้าประกวดหรือกดซ่อน จะไม่มีแถบหรือข้อความอื่นใดบนจอ ถ้าไม่ต้องการชื่อรอบ ปิดได้ที่แท็บจัดการ</p>
-  <div class="row"><button data-a="hide" class="${p.hide ? 'p' : ''}">${p.hide ? 'แสดงจอ' : 'ซ่อนจอทั้งหมด'}</button><button data-a="revcur" ${c ? '' : 'disabled'}>${rs && rs.rev ? 'ซ่อนคะแนนคนนี้' : 'เปิดคะแนนคนนี้'}</button><button data-a="prev">← คนก่อนหน้า</button><button data-a="next">คนถัดไป →</button></div>`;
+  ${nextV(p)}<div class="row"><button data-a="hide" class="${p.hide ? 'p' : ''}">${p.hide ? 'แสดงจอ' : 'ซ่อนจอทั้งหมด'}</button><button data-a="revcur" ${c ? '' : 'disabled'}>${rs && rs.rev ? 'ซ่อนคะแนนคนนี้' : 'เปิดคะแนนคนนี้'}</button><button data-a="prev">← คนก่อนหน้า</button><button data-a="next">คนถัดไป →</button></div>`;
 }
 function controlV(p) {
   const c = p.C.find(x => x.id === p.cur), rs = c ? gr(p, p.round, c.id) : null, rd = p.rounds.find(x => x.id === p.round) || {name: ''};
   const sub = c ? p.J.filter(j => gs(p, p.round, c.id, j.id) != null).length : 0;
   const B = (a, v, t, on) => `<button data-a="${a}" data-v="${v}" class="${on ? 'p' : ''}">${t}</button>`;
   return dHTMLp(p) + `<div class="box" style="margin-top:10px;text-align:center">${c ? `<div class="jph"${c.img ? '' : ` style="font-size:${String(c.no ?? '').trim().length > 3 ? 1.5 : String(c.no ?? '').trim().length > 2 ? 2.2 : 3}rem"`}>${c.img ? ph(c.img, c.no) : esc(String(c.no ?? '').trim())}</div><div style="font-size:1.5rem;font-weight:700">${esc(c.country || c.name)}</div>${c.country ? `<div>${esc(c.name)}</div>` : ''}<div class="mu">หมายเลข ${esc(c.no)} · ${esc(rd.name)} · กรรมการส่งแล้ว ${sub}/${p.J.length}</div><div class="mu">${p.J.map(j => (gs(p, p.round, c.id, j.id) != null ? '✓' : '✗') + esc(j.name)).join(' ')}</div>` : '<div class="mu">ยังไม่ได้เลือกผู้เข้าประกวด</div>'}</div>
-  <div class="ctl"><button class="big ${rs && !rs.rev ? 'p' : ''}" data-a="revcur" ${c ? '' : 'disabled'}>${rs && rs.rev ? 'ซ่อนคะแนน' : 'เปิดคะแนน'}</button><button class="big ${p.hide ? 'p' : ''}" data-a="hide">${p.hide ? 'แสดงจอ' : 'ซ่อนจอทั้งหมด'}</button><button class="big" data-a="prev">← ก่อนหน้า</button><button class="big" data-a="next">ถัดไป →</button></div>
+  ${nextV(p)}<div class="ctl"><button class="big ${rs && !rs.rev ? 'p' : ''}" data-a="revcur" ${c ? '' : 'disabled'}>${rs && rs.rev ? 'ซ่อนคะแนน' : 'เปิดคะแนน'}</button><button class="big ${p.hide ? 'p' : ''}" data-a="hide">${p.hide ? 'แสดงจอ' : 'ซ่อนจอทั้งหมด'}</button><button class="big" data-a="prev">← ก่อนหน้า</button><button class="big" data-a="next">ถัดไป →</button></div>
   <div class="row" data-need="screen" style="margin-top:10px;align-items:center"><span class="mu">กรรมการลงคะแนน (${esc(rd.name)}):</span>${B('jopen', '1', 'เปิดรับ', !qcfgOf(p, p.round).jc)}${B('jopen', '0', 'ปิดรับ', qcfgOf(p, p.round).jc)}</div>
   <div class="row" style="margin-top:10px">${B('mode', 'current', 'แสดงผู้เข้าประกวด', p.mode === 'current')}${B('mode', 'ranking', 'แสดงอันดับ', p.mode === 'ranking')}</div>
   ${p.mode === 'ranking' ? `<div class="row" style="margin-top:8px">${B('rank', 0, 'สรุปคะแนน', p.rank === 0)}${p.rounds.map(x => B('rank', x.id, esc(x.name), p.rank === x.id)).join('')}</div>` : ''}
@@ -584,7 +596,9 @@ function displayMode() {
   const tick = async () => {
     if (busy) return; busy = true;
     try {
-      const r = await pub('rev?pg=' + pg); if (r.rev === undefined || r.rev === last) return;
+      const r = await pub('rev?pg=' + pg);
+  if (r.b && r.b !== BUILD) { let t = 0; try { t = +sessionStorage.getItem('rl') || 0; } catch (e) {} if (Date.now() - t > 60000) { try { sessionStorage.setItem('rl', String(Date.now())); } catch (e) {} location.reload(); return; } } // มีเวอร์ชันใหม่: รีโหลดเอง (กันวนซ้ำ: ไม่เกินนาทีละครั้ง)
+  if (r.rev === undefined || r.rev === last) return;
       const vm = await pub('display?pg=' + pg); last = r.rev; latest = vm;
       qs.update(vm.q || null, vm.sn);
       await apply(vm);
