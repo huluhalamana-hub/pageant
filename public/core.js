@@ -187,7 +187,7 @@ function buildDisplay0(p, opts) {
 // ตัวใหญ่บนการ์ดชื่อ/แถบชื่อ: p.big = 'country' (ประเทศตัวใหญ่ ชื่อตัวเล็ก) หรือ 'name' (สลับกัน) ใช้ทุกที่ที่ขึ้นชื่อบนจอ
 export function buildDisplay(p, opts) {
   const vm = buildDisplay0(p, opts), big = p.big === 'name' ? 'name' : 'country';
-  if (vm.bar) vm.bar.big = big;
+  if (vm.bar) { vm.bar.big = big; vm.bar.bs = p.bs === 'xmas' ? 'xmas' : 'classic'; }
   if (vm.bar && vm.bar.ao && vm.logo !== null) vm.bar.lg = true; // มีโลโก้มุมขวาบน → เลื่อนตัวเลขหลบ
   if (vm.card) { vm.card.big = big; vm.card.ns = p.ns === 'usa' ? 'usa' : 'classic'; vm.card.pal = p.nsPal || 'usa'; vm.card.col = p.nsCol || ''; vm.card.pos = p.nsPos === 'r' ? 'r' : 'l'; vm.card.all = (p.C || []).map(c => ({name: c.name, country: c.country})); }
   if (vm.sum) vm.sum.big = big;

@@ -141,6 +141,30 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 .us-t1{font-weight:700;letter-spacing:.015em;background-image:linear-gradient(180deg,rgba(255,255,255,.6) 0,rgba(255,255,255,0) 46%,rgba(0,0,50,.28) 100%),linear-gradient(90deg,var(--ta) 0,var(--ta) 42%,var(--tb) 58%,var(--tb) 100%);filter:drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 2px 2px rgba(0,0,40,.25))}
 .us-t2{font-size:34px;font-weight:600;letter-spacing:.07em;background-image:linear-gradient(180deg,#fff 0,#e4ecff 50%,#9db3e6 100%);filter:drop-shadow(0 1px 1px rgba(0,0,30,.8))}
 
+/* ===== แถบรูปและชื่อ · สไตล์คริสต์มาส (ไล่สีชมพู→แดงเข้ม · เส้นกรอบไล่สีแนบขอบ · หมวกซานต้า + โบว์) ===== */
+.bar.xm{--c1:#ffe6ea;--c3:#fff;--xs:linear-gradient(100deg,#f7c4cd 0,#e07b8f 30%,#c7465c 62%,#a62a3c 100%);
+border:4px solid transparent;background:linear-gradient(104deg,#eaa7b3 0,#d46b80 16%,#bf3f53 34%,#a02f3f 58%,#78192a 82%,#5f121f 100%) padding-box,var(--xs) border-box;
+box-shadow:0 0 0 2px rgba(40,0,10,.55),0 12px 34px rgba(150,15,40,.55),0 0 30px rgba(255,120,150,.28)}
+.bar.xm .xm-gl{position:absolute;inset:0;border-radius:66px;overflow:hidden;pointer-events:none;z-index:0;background:linear-gradient(180deg,rgba(255,255,255,.34) 0,rgba(255,255,255,.08) 46%,rgba(255,255,255,0) 50%,rgba(0,0,0,.14) 100%)}
+.bar.xm .xm-gl::after{content:"";position:absolute;top:-20%;bottom:-20%;width:220px;left:0;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.5),rgba(255,255,255,0));transform:translateX(-260px) skewX(-20deg);animation:xmShine 1.4s .55s cubic-bezier(.35,.1,.3,1) both}
+@keyframes xmShine{to{transform:translateX(2000px) skewX(-20deg)}}
+.bar.xm>*{z-index:1}.bar.xm>.xm-gl{z-index:0}
+.bar.xm .cph{border:6px solid transparent;background:linear-gradient(#4b5f80,#4b5f80) padding-box,linear-gradient(135deg,#fff 0,#f3b3bf 28%,#d24b63 62%,#a62a3c 100%) border-box;box-shadow:0 0 0 2px rgba(40,0,10,.55),0 8px 22px rgba(120,10,30,.55);z-index:3}
+.bar.xm .cph img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.bar.xm .cn2{color:#fff;text-shadow:0 2px 0 rgba(90,10,25,.6),0 3px 10px rgba(60,0,15,.55)}
+.bar.xm .cc{color:#ffe3e8;text-shadow:0 2px 6px rgba(60,0,15,.55)}
+.bar.xm .jp{border-color:#fff;box-shadow:0 0 0 2px rgba(110,15,35,.7),0 6px 14px rgba(70,0,20,.4)}
+.bar.xm .jc.av .js{color:#ffe9a8}
+.bar.xm .js,.bar.xm .jn{text-shadow:0 2px 6px rgba(60,0,15,.5)}
+.bar.xm .jrow{right:56px}
+.bar.xm .xm-hat{position:absolute;left:-142px;top:-126px;width:250px;height:auto;z-index:4;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(60,0,15,.45))}
+.bar.xm.ni .xm-hat{left:-62px;top:-96px;width:210px}
+.bar.xm .xm-bow{position:absolute;right:-76px;bottom:-62px;width:118px;height:auto;z-index:4;pointer-events:none;transform-origin:50% 45%;filter:drop-shadow(0 6px 8px rgba(60,0,15,.45));animation:xmBow .6s .7s cubic-bezier(.2,.9,.25,1.2) both}
+@keyframes xmBow{from{opacity:0;transform:scale(.2) rotate(-25deg)}to{opacity:1;transform:none}}
+.bar.xm .xm-sp{position:absolute;width:18px;height:18px;background:#fff;z-index:2;pointer-events:none;opacity:.85;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);filter:drop-shadow(0 0 4px #fff);animation:xmTw 2.4s ease-in-out infinite}
+.bar.xm .xm-sp.s1{left:38%;top:12px}.bar.xm .xm-sp.s2{left:55%;bottom:14px;width:12px;height:12px;animation-delay:.8s}.bar.xm .xm-sp.s3{left:24%;bottom:20px;width:10px;height:10px;animation-delay:1.5s}
+@keyframes xmTw{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:.95;transform:scale(1.1) rotate(45deg)}}
+
 /* ===== อนิเมชันเปิดแถบชื่อ: ดาวสว่างวาบ + เส้นแสงพุ่ง + แถบเผยตามแสง ===== */
 .us-rv{position:relative;display:flex;flex:none;height:100%;z-index:1;animation:usRv .95s .2s cubic-bezier(.4,.1,.3,1) both}
 .us-c0{position:absolute;left:0;top:0;height:100%;width:calc(725px * var(--k) * 423 / 507);z-index:2;transform-origin:57% 47%;animation:usPop .7s cubic-bezier(.2,.9,.25,1.15) both,usC0 .4s .5s ease-in both}

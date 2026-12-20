@@ -339,6 +339,7 @@ function manageV(p) {
   <div class="box" data-need="edit"><h2>การแสดงผลและคะแนน</h2><div class="row">${B('mode', 'current', 'แสดงผู้เข้าประกวดปัจจุบัน', p.mode === 'current')}${B('mode', 'ranking', 'แสดงอันดับ', p.mode === 'ranking')}</div>
     ${p.mode === 'ranking' ? `<label>อันดับที่จะแสดง</label><div class="row">${B('rank', 0, 'สรุปคะแนน (รอบที่ติ๊ก)', p.rank === 0)}${p.rounds.map(x => B('rank', x.id, esc(x.name), p.rank === x.id)).join('')}</div>` : ''}
     <label>ก่อนเปิดคะแนน จอแสดง</label><div class="row">${B('pre', 'name', 'เฉพาะรูปและชื่อ', p.pre === 'name')}${B('pre', 'dash', 'ช่องคะแนนเป็นขีด', (p.pre || 'dash') === 'dash')}${B('pre', 'none', 'ว่างจนกว่าจะเปิดคะแนน', p.pre === 'none')}${B('pre', 'card', 'การ์ดชื่อโปร่งใส', p.pre === 'card')}</div><label><input type="checkbox" id="preimg" style="width:auto" ${p.preImg !== false ? 'checked' : ''}> แสดงรูปในแถบรูปและชื่อ (ไม่ติ๊ก = เหลือแต่ตัวหนังสือ · พอเปิดคะแนนรูปขึ้นเหมือนเดิม)</label><label><input type="checkbox" id="avgonly" style="width:auto" ${p.avgOnly ? 'checked' : ''}> ตอนเปิดคะแนน โชว์แค่ตัวเลขค่าเฉลี่ยที่มุมขวาบน (ไม่แสดงแถบกรรมการ · ขนาดปรับที่ "ขนาดแถบคะแนน")</label><label>ตัวใหญ่บนการ์ดชื่อและแถบชื่อ</label><div class="row">${B('big', 'country', 'ประเทศตัวใหญ่', (p.big || 'country') === 'country')}${B('big', 'name', 'ชื่อตัวใหญ่', p.big === 'name')}</div>
+    <label>สไตล์แถบรูปและชื่อ</label><div class="row">${B('bs', 'classic', 'แบบเดิม', (p.bs || 'classic') === 'classic')}${B('bs', 'xmas', '🎄 คริสต์มาส (หมวกซานต้า + โบว์)', p.bs === 'xmas')}</div>
     <label>สไตล์การ์ดชื่อ</label><div class="row">${B('ns', 'classic', 'แบบเดิม (กลางจอ)', (p.ns || 'classic') === 'classic')}${B('ns', 'usa', 'แถบดาว', p.ns === 'usa')}</div>
   ${p.ns === 'usa' ? `<label>ตำแหน่งแถบดาว</label><div class="row">${B('nsPos', 'l', 'ล่างซ้าย (ดาวซ้าย แถบวิ่งไปขวา)', p.nsPos !== 'r')}${B('nsPos', 'r', 'ล่างขวา (ดาวขวา แถบวิ่งไปซ้าย)', p.nsPos === 'r')}</div>` : ''}
     ${p.ns === 'usa' ? `<label>ชุดสีแถบดาว</label><div class="row">${B('nsPal', 'usa', 'USA ฟ้า-แดง', (p.nsPal || 'usa') === 'usa')}${B('nsPal', 'gold', 'ทอง', p.nsPal === 'gold')}${B('nsPal', 'emerald', 'เขียว', p.nsPal === 'emerald')}${B('nsPal', 'violet', 'ม่วง', p.nsPal === 'violet')}${B('nsPal', 'custom', 'กำหนดเอง', p.nsPal === 'custom')}</div>
@@ -432,7 +433,8 @@ function barCore(b, L) {
   const jc = b.judges.map((j, i) => { const v = R ? R.scores[i] : null; return `<div class="jc" style="width:${col}px"><div class="jp">${ph(j.img, j.name)}</div><div class="jn">${esc(j.name)}</div><div class="js ${v == null ? 'dim' : ''}" ${v != null ? `style="animation-delay:${i * .3}s"` : ''}>${v == null ? '–' : fmtn(v)}</div></div>`; }).join('');
   const av = `<div class="jc av" style="width:${col}px"><div class="jp ic bars"><b style="height:30%"></b><b style="height:60%"></b><b style="height:90%"></b></div><div class="jn">${esc(L.avg)}</div><div class="js ${R ? '' : 'dim'}" style="${col < 150 ? `font-size:${Math.round(jsz * .82)}px;` : ''}${R ? `animation-delay:${t0}s` : ''}">${R ? fmt3(R.avg) : '–'}</div></div>`;
   // ไม่มีรูป: ไม่วาดวงกลมรูป ย่อแถบลง แล้วจัดทั้งแถบให้อยู่กึ่งกลางจอ (มีรูป: ตำแหน่งเดิม ซึ่งรวมวงกลมรูปแล้วก็อยู่กึ่งกลางพอดี)
-  return `<div class="bar${ni ? ' ni' : ''}${b.cols ? '' : ' nc'}" style="left:${left}px;width:${W}px;--jp:${jp}px;--jn:${jn}px;--js:${jsz}px">${ni ? '' : `<div class="cph"><img src="${b.c.img}" alt=""></div>`}<div class="info"><div class="cn2">${esc(nm2(b)[0])}</div>${(b.lbl || nm2(b)[1]) ? `<div class="cc">${esc(b.lbl || nm2(b)[1])}</div>` : ''}</div>${b.cols ? `<div class="jrow">${jc}${av}</div>` : ''}</div>`;
+  const xm = b.bs === 'xmas';
+  return `<div class="bar${ni ? ' ni' : ''}${b.cols ? '' : ' nc'}${xm ? ' xm' : ''}" style="left:${left}px;width:${W}px;--jp:${jp}px;--jn:${jn}px;--js:${jsz}px">${xm ? '<i class="xm-gl"></i><i class="xm-sp s1"></i><i class="xm-sp s2"></i><i class="xm-sp s3"></i>' : ''}${ni ? '' : `<div class="cph"><img src="${b.c.img}" alt=""></div>`}<div class="info"><div class="cn2">${esc(nm2(b)[0])}</div>${(b.lbl || nm2(b)[1]) ? `<div class="cc">${esc(b.lbl || nm2(b)[1])}</div>` : ''}</div>${b.cols ? `<div class="jrow">${jc}${av}</div>` : ''}${xm ? '<img class="xm-hat" src="/xm-hat.png" alt=""><img class="xm-bow" src="/xm-bow.png" alt="">' : ''}</div>`;
 }
 function barHTML(b, L, z) {
   if (b.ao) return `<div class="scl" style="transform:scale(${+Math.max(.3, (z || 100) / 100).toFixed(3)});transform-origin:right top"><div class="bar ao${b.lg ? ' lg' : ''}"><div class="aon">${fmt3(b.R.avg)}</div></div></div>`;
@@ -750,7 +752,7 @@ const onClick = async e => {
   if (a === 'pgdel') { if (!confirm('ลบเวทีนี้และข้อมูลทั้งหมด (ลบแล้วกู้คืนไม่ได้)?')) return; return sact('pgdel', {id}); }
   // แอดมินเวที
   const st = (k, val) => act('settings', {k, v: val});
-  if (['mode', 'agg', 'vm', 'vmode', 'pre', 'big', 'ns', 'nsPal', 'nsPos', 'lang', 'rank'].includes(a)) return st(a, v);
+  if (['mode', 'agg', 'vm', 'vmode', 'pre', 'big', 'ns', 'bs', 'nsPal', 'nsPos', 'lang', 'rank'].includes(a)) return st(a, v);
   if (a === 'nsCol') return st('nsCol', [0, 1, 2, 3, 4, 5, 6].map(i => ($('#nsc' + i) || {}).value || NS_DEF[i]).join(','));
   if (a === 'nsColReset') return st('nsCol', '');
   if (a === 'toggle') return st('mode', p.mode === 'ranking' ? 'current' : 'ranking');
