@@ -51,7 +51,7 @@ input[readonly]{text-transform:none!important}
 table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--bd);padding:7px 8px;text-align:left;white-space:nowrap}th{color:var(--mu);font-weight:600}td.n,th.n{text-align:right}
 h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky;top:var(--stkh,0px);z-index:5;display:flex;align-items:center;gap:8px;background:var(--card);margin:-14px -14px 8px;padding:12px 14px;border-radius:12px 12px 0 0;scroll-margin-top:var(--stkh,0px)}h2.fold:not(.c){border-bottom:1px solid var(--bd)}h2.fold.c{margin-bottom:-14px;border-radius:12px}h2.fold::after{content:"ย่อ ▴";margin-left:auto;flex:none;font-size:.78rem;font-weight:500;color:var(--gold);border:1px solid var(--bd);border-radius:999px;padding:2px 10px;background:var(--bg)}h2.fold.c::after{content:"ขยาย ▾"}.fb[hidden]{display:none}.sf{cursor:pointer;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;font-weight:600}.sf::after{content:"ย่อ ▴";margin-left:auto;font-size:.78rem;font-weight:500;color:var(--gold)}.sf.c::after{content:"ขยาย ▾"}.sfb[hidden]{display:none}
 /* ตารางเพิ่มผู้เข้าประกวดหลายคน */
-.addr{display:grid;grid-template-columns:70px 44px 1fr 1.4fr 36px;gap:6px;align-items:center;margin-bottom:6px}
+.addr{display:grid;grid-template-columns:70px 44px 1fr 1.4fr 1fr 36px;gap:6px;align-items:center;margin-bottom:6px}
 .addr input{padding:8px;min-width:0}
 .addr .a-no{text-align:center;padding:8px 4px}
 .addr.addh{font-size:.8rem;color:var(--mu);margin-bottom:2px}
@@ -60,7 +60,7 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 .addr .a-dl{padding:8px 0}
 .aph{position:relative;width:44px;height:44px}
 .aphx{position:absolute;top:-5px;right:-5px;width:20px;height:20px;padding:0;border-radius:50%;font-size:.8rem;line-height:1;display:flex;align-items:center;justify-content:center;background:var(--bad);color:#fff;border:0}
-@media (max-width:560px){.addr{grid-template-columns:56px 1fr 36px;grid-template-areas:"ph ct dl" "no nm nm"}.addr.addh{display:none}.addr .a-ph{grid-area:ph}.addr .a-ct{grid-area:ct}.addr .a-dl{grid-area:dl}.addr .a-no{grid-area:no}.addr .a-nm{grid-area:nm}.addr+.addr{padding-top:8px;border-top:1px solid var(--bd)}.addr.addh+.addr{border-top:0;padding-top:0}}
+@media (max-width:560px){.addr{grid-template-columns:56px 1fr 36px;grid-template-areas:"ph ct dl" "no nm nm" "gp gp gp"}.addr.addh{display:none}.addr .a-ph{grid-area:ph}.addr .a-ct{grid-area:ct}.addr .a-dl{grid-area:dl}.addr .a-no{grid-area:no}.addr .a-nm{grid-area:nm}.addr .a-gp{grid-area:gp}.addr+.addr{padding-top:8px;border-top:1px solid var(--bd)}.addr.addh+.addr{border-top:0;padding-top:0}}
 .lgn{max-width:420px;margin:0 auto;min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px);display:flex;flex-direction:column;justify-content:center}.lgn h1{text-align:center;font-size:1.6rem;margin:0 0 14px}.lgn .box{margin:0}
 .pres{text-align:center;margin-top:14px;font-size:.85rem;color:var(--mu)}.pres a{color:var(--ink);text-decoration:underline}
 .pgl{position:relative;border:1px solid var(--bd);border-radius:10px;max-height:240px;overflow-y:auto;background:var(--bg);-webkit-overflow-scrolling:touch}.pgl button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bd);border-radius:0;padding:12px 14px;background:transparent}.pgl button:last-child{border-bottom:0}.pgl button.p{background:var(--gold);color:var(--on)}
@@ -141,6 +141,8 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 .us-t1{font-weight:700;letter-spacing:.015em;background-image:linear-gradient(180deg,rgba(255,255,255,.6) 0,rgba(255,255,255,0) 46%,rgba(0,0,50,.28) 100%),linear-gradient(90deg,var(--ta) 0,var(--ta) 42%,var(--tb) 58%,var(--tb) 100%);filter:drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 2px 2px rgba(0,0,40,.25))}
 .us-t2{font-size:34px;font-weight:600;letter-spacing:.07em;background-image:linear-gradient(180deg,#fff 0,#e4ecff 50%,#9db3e6 100%);filter:drop-shadow(0 1px 1px rgba(0,0,30,.8))}
 
+/* รายชื่อผู้เข้ารอบทั้งทวีป */
+.rkp.gl h1{text-align:center;font-size:54px;margin:0 0 14px;letter-spacing:.06em;text-transform:uppercase}.glg{display:grid;gap:0 36px}.glr{min-height:68px}.glr .rtn{font-size:34px}.glr .rtn small{font-size:22px}.glr .rp{flex:none}
 /* ===== แถบรูปและชื่อ · สไตล์คริสต์มาส (ไล่สีชมพู→แดงเข้ม · เส้นกรอบไล่สีแนบขอบ · หมวกซานต้า + โบว์) ===== */
 .bar.xm{--c1:#ffe6ea;--c3:#fff;--xs:linear-gradient(100deg,#f7c4cd 0,#e07b8f 30%,#c7465c 62%,#a62a3c 100%);
 border:4px solid transparent;background:linear-gradient(104deg,#eaa7b3 0,#d46b80 16%,#bf3f53 34%,#a02f3f 58%,#78192a 82%,#5f121f 100%) padding-box,var(--xs) border-box;

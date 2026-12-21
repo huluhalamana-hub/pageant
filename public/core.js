@@ -61,7 +61,11 @@ export function sumData(p, show, opts) {
 
 // ---------- คัดผู้เข้ารอบ + ที่นั่ง Popular Vote (wildcard) ----------
 // ค่าตั้งต่อรอบเก็บที่ p.qcfg = {รหัสรอบ: {n: จำนวนผู้เข้ารอบ "รวมที่นั่งโหวต" แล้ว, pv: ใช้ที่นั่งโหวตในรอบนี้ไหม (ไม่ตั้ง = เปิด)}}
-export const qcfgOf = (p, rid) => { const x = (p.qcfg || {})[rid] || {}; return {n: Math.max(0, Math.floor(+x.n || 0)), pv: x.pv !== false, nm: !!x.nm, ge: !!x.ge, jc: !!x.jc, ob: x.ob === 'n' ? 'n' : 'a', pk: !!x.pk, pn: Math.max(0, Math.floor(+x.pn || 0))}; };
+export const qcfgOf = (p, rid) => { const x = (p.qcfg || {})[rid] || {}, n0 = Math.max(0, Math.floor(+x.n || 0)), gm = ['all', 'grp', 'one'].includes(x.gm) ? x.gm : '', gn = Math.max(0, Math.floor(+x.gn || 0)); return {n0, n: gm && gn ? Math.max(n0, 1) : n0, pv: x.pv !== false, nm: !!x.nm, ge: !!x.ge, jc: !!x.jc, ob: x.ob === 'n' ? 'n' : 'a', pk: !!x.pk, pn: Math.max(0, Math.floor(+x.pn || 0)), gm, gn, go: Array.isArray(x.go) ? x.go.map(v => String(v)) : []}; };
+// ทวีป/ประเภทของผู้เข้าประกวด (ตัวพิมพ์ใหญ่ ตัดช่องว่าง) · ว่าง = ไม่ระบุ
+export const grpOf = c => String((c && c.grp) || '').trim().replace(/\s+/g, ' ').toUpperCase();
+// ลำดับทวีปของรอบ: ตามที่กำหนด (go) ก่อน ที่เหลือเรียงตัวอักษร · ไม่ระบุทวีป (ว่าง) ไว้ท้ายสุด
+export const grpList = (cfg, labels) => { const set = new Set(labels), seen = new Set(), out = []; (cfg.go || []).forEach(v => { const k = String(v).trim().replace(/\s+/g, ' ').toUpperCase(); if (k && set.has(k) && !seen.has(k)) { seen.add(k); out.push(k); } }); [...set].filter(k => k && !seen.has(k)).sort((a, b) => a.localeCompare(b)).forEach(k => out.push(k)); if (set.has('')) out.push(''); return out; };
 const rv4 = v => v == null ? null : Math.round(v * 1e4), nv = v => v == null ? -Infinity : v, cmpDesc = (x, y) => nv(y) > nv(x) ? 1 : nv(y) < nv(x) ? -1 : 0;
 // คำนวณว่าใครควรเข้ารอบ (ใช้แสดงในหน้าแอดมินเท่านั้น ไม่ขึ้นจอจนกว่าแอดมินจะกดประกาศ)
 // 1) เรียงตามคะแนนกรรมการเฉลี่ยของรอบนี้ (เสมอ → ดูโหวต → เลขที่) แล้วตัดที่ n คน
@@ -84,21 +88,42 @@ export function qualPlan(p, rid) {
   const same = (a, b) => a.pk === b.pk && rv4(a.avg) === rv4(b.avg) && a.votes === b.votes;
   const res = {cfg, from: from.map(x => x.name), pool, nj, sel: new Set(), tag: {}, tie: [], pvId: 0, pvIn: false, pvTie: [], pvNone: false, need: false, all: false, miss: pool.filter(x => x.cnt < nj).length};
   if (!pool.length) return res;
-  if (!cfg.n) { res.need = true; pool.forEach(x => res.sel.add(x.c.id)); return res; }
-  if (cfg.n >= pool.length) { res.all = true; pool.forEach(x => { res.sel.add(x.c.id); res.tag[x.c.id] = 'score'; }); return res; }
-  let pv = null;
-  if (cfg.pv) {
-    const vs = pool.filter(x => x.votes != null), mx = vs.length ? Math.max(...vs.map(x => x.votes)) : 0;
-    if (mx <= 0) res.pvNone = true;
-    else { const top = vs.filter(x => x.votes === mx); pv = top[0]; if (top.length > 1) res.pvTie = top.map(x => x.c.id); } // เสมอโหวตสูงสุด: เอาคนที่คะแนนกรรมการสูงกว่าก่อน (pool เรียงคะแนนอยู่แล้ว)
+  const gOn = !!cfg.gm && pool.some(x => grpOf(x.c));
+  res.gm = gOn ? cfg.gm : ''; res.gOrder = []; res.byG = {};
+  if (!gOn && !cfg.n0) { res.need = true; pool.forEach(x => res.sel.add(x.c.id)); return res; }
+  if (!gOn && cfg.n0 >= pool.length) { res.all = true; pool.forEach(x => { res.sel.add(x.c.id); res.tag[x.c.id] = 'score'; }); return res; }
+  if (gOn) { // โหมดคัดรายทวีป: ทวีปละ gn คน (รวมที่นั่ง Popular Vote ของทวีปนั้น) คะแนนสูงสุดตามลำดับ
+    if (!cfg.gn) { res.need = true; pool.forEach(x => res.sel.add(x.c.id)); return res; }
+    res.gOrder = grpList(cfg, pool.map(x => grpOf(x.c))); let allG = true, noPv = true;
+    res.gOrder.forEach(g => {
+      const sub = pool.filter(x => grpOf(x.c) === g), r = pickQ(sub, cfg.gn, cfg.pv, same);
+      r.sel.forEach(id => res.sel.add(id)); Object.assign(res.tag, r.tag); r.tie.forEach(id => res.tie.push(id)); r.pvTie.forEach(id => res.pvTie.push(id));
+      if (!r.all) allG = false; if (!r.pvNone) noPv = false;
+      res.byG[g] = {ids: sub.map(x => x.c.id), sel: sub.filter(x => r.sel.has(x.c.id)).map(x => x.c.id), pvId: r.all ? 0 : r.pvId, n: sub.length};
+    });
+    res.all = allG; res.pvNone = noPv; return res;
   }
-  let list = pool, k = cfg.n;
-  if (pv) { res.pvId = pv.c.id; if (pool.indexOf(pv) < cfg.n) res.pvIn = true; else { list = pool.filter(x => x !== pv); k = cfg.n - 1; } }
-  list.slice(0, k).forEach(x => { res.sel.add(x.c.id); res.tag[x.c.id] = 'score'; });
-  if (pv) { res.sel.add(pv.c.id); res.tag[pv.c.id] = res.pvIn ? 'pvin' : 'pv'; }
-  pool.forEach(x => { if (!res.sel.has(x.c.id)) res.tag[x.c.id] = 'cut'; });
-  if (k >= 1 && list[k] && same(list[k - 1], list[k])) res.tie = list.filter(x => same(x, list[k - 1])).map(x => x.c.id);
+  const r = pickQ(pool, cfg.n0, cfg.pv, same);
+  r.sel.forEach(id => res.sel.add(id)); Object.assign(res.tag, r.tag); res.tie = r.tie; res.pvId = r.pvId; res.pvIn = r.pvIn; res.pvTie = r.pvTie; res.pvNone = r.pvNone; res.all = r.all;
   return res;
+}
+// เลือกผู้เข้ารอบ n คนจาก pool (เรียงคะแนนแล้ว) พร้อมที่นั่ง Popular Vote · ใช้ทั้งแบบรวมและรายทวีป
+function pickQ(pool, n, usePv, same) {
+  const o = {sel: new Set(), tag: {}, tie: [], pvId: 0, pvIn: false, pvTie: [], pvNone: false, all: false};
+  if (n >= pool.length) { o.all = true; pool.forEach(x => { o.sel.add(x.c.id); o.tag[x.c.id] = 'score'; }); return o; }
+  let pv = null;
+  if (usePv) {
+    const vs = pool.filter(x => x.votes != null), mx = vs.length ? Math.max(...vs.map(x => x.votes)) : 0;
+    if (mx <= 0) o.pvNone = true;
+    else { const top = vs.filter(x => x.votes === mx); pv = top[0]; if (top.length > 1) o.pvTie = top.map(x => x.c.id); } // เสมอโหวตสูงสุด: เอาคนที่คะแนนกรรมการสูงกว่าก่อน (pool เรียงคะแนนอยู่แล้ว)
+  }
+  let list = pool, k = n;
+  if (pv) { o.pvId = pv.c.id; if (pool.indexOf(pv) < n) o.pvIn = true; else { list = pool.filter(x => x !== pv); k = n - 1; } }
+  list.slice(0, k).forEach(x => { o.sel.add(x.c.id); o.tag[x.c.id] = 'score'; });
+  if (pv) { o.sel.add(pv.c.id); o.tag[pv.c.id] = o.pvIn ? 'pvin' : 'pv'; }
+  pool.forEach(x => { if (!o.sel.has(x.c.id)) o.tag[x.c.id] = 'cut'; });
+  if (k >= 1 && list[k] && same(list[k - 1], list[k])) o.tie = list.filter(x => same(x, list[k - 1])).map(x => x.c.id);
+  return o;
 }
 
 const tn = (v, d) => (v === '' || v == null || !Number.isFinite(+v) ? d : +v);
@@ -118,8 +143,14 @@ export function summaryVM(p) {
   // โหวตแยกรอบ + ตารางแบ่งกลุ่ม: คอลัมน์ POPULAR VOTE ต่อท้าย TOTAL ของแต่ละกลุ่ม (โหวตรวมของรอบในกลุ่ม) กลุ่มที่ไม่มีใครมีโหวตเลย = ไม่ขึ้น
   const gl = groupsOf(p, show), multi = p.vmode === 'round' && !single && d.grouped;
   const pgOf = r => gl.map(g => { const v = g.map(x => gr(p, x.id, r.c.id).votes).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; });
-  const rows = d.ranked.map(r => ({rank: r.rank, pg: multi ? pgOf(r) : null, gone: r.gone, c: {id: r.c.id, no: r.c.no, name: r.c.name, country: r.c.country, img: r.c.img}, per: single ? r.per.map(x => x && {...x, scores: ix.map(i => x.scores[i])}) : r.per, jt: r.jt, votes: r.votes, vsc: r.vsc, tot: r.tot, gt: r.gt, pvv: pvOf(r)}));
-  return {title, show: show.map(x => ({id: x.id, name: x.name})), single, rows, grp: d.grouped ? d.groups : null, pgv: multi ? gl.map((g, i) => rows.some(r => r.pg[i] != null)) : null, C: CC, pv: !multi && CC.tail <= 1 && rows.some(r => r.pvv != null), jn: p.showJN !== false, n: nj, J: single ? ix.map(i => ({name: p.J[i].name, img: p.J[i].img})) : [], agg: p.agg, jw: p.jw, per, sec};
+  const rows = d.ranked.map(r => ({rank: r.rank, pg: multi ? pgOf(r) : null, gone: r.gone, c: {id: r.c.id, no: r.c.no, name: r.c.name, country: r.c.country, grp: r.c.grp, img: r.c.img}, per: single ? r.per.map(x => x && {...x, scores: ix.map(i => x.scores[i])}) : r.per, jt: r.jt, votes: r.votes, vsc: r.vsc, tot: r.tot, gt: r.gt, pvv: pvOf(r)}));
+  // แยกหน้าตามทวีป (ตารางรวมปกติยังเหมือนเดิม): แต่ละหน้า = 1 ทวีป จัดอันดับใหม่ภายในทวีป (คะแนนรวมเท่ากัน = อันดับเท่ากัน) ลำดับทวีปตามที่ตั้งไว้ในรอบ
+  let gp = null;
+  if (p.sumG && rows.some(r => grpOf(r.c))) {
+    const lab = grpList(qcfgOf(p, p.round), rows.map(r => grpOf(r.c)));
+    gp = lab.map(g => { const m = rows.filter(r => grpOf(r.c) === g); let prev = null, rk = 0; return {g, rows: m.map((r, i) => { if (!prev || prev.tot !== r.tot) rk = i + 1; prev = r; return {...r, rank: rk}; })}; }).filter(x => x.rows.length);
+  }
+  return {title, gp, show: show.map(x => ({id: x.id, name: x.name})), single, rows, grp: d.grouped ? d.groups : null, pgv: multi ? gl.map((g, i) => rows.some(r => r.pg[i] != null)) : null, C: CC, pv: !multi && CC.tail <= 1 && rows.some(r => r.pvv != null), jn: p.showJN !== false, n: nj, J: single ? ix.map(i => ({name: p.J[i].name, img: p.J[i].img})) : [], agg: p.agg, jw: p.jw, per, sec};
 }
 /* ---------- VTR / จอรูปประกาศเข้ารอบ ---------- */
 export const VXD = {rv: 0, sh: 0, hold: 5, lo: 'ann', ll: 'both', ls: 8, au: 1, is: 5, fi: 0.6, fo: 0.6, fx: 0.5, hf: 0.5, zm: 1};
@@ -154,6 +185,10 @@ function buildDisplay0(p, opts) {
   if (p.showLogo) vm.logo = p.logo || (force ? '' : null);
   if (!force && p.vx && p.vx.qv && p.vx.qv.m) { const q = qVM(p); if (q) { vm.q = q; vm.chip = null; vm.logo = null; return vm; } }
   if (p.hide && !force) return vm;
+  if (p.annOn && !force && p.annG === 'grp' && p.annI >= 0) { // ประกาศทีละทวีป: ขึ้นรายชื่อผู้เข้ารอบทั้งทวีปพร้อมกัน (ถึงคนสุดท้ายของทวีปที่กำลังประกาศ)
+    const st = p.annSt || [], from = Math.max(-1, ...st.filter(x => x < p.annI)) + 1, ids = (p.annIds || []).slice(from, p.annI + 1);
+    vm.chip = null; vm.glist = {title: p.annL || '', rows: ids.map(id => p.C.find(x => x.id === id)).filter(Boolean).map(c => ({no: c.no, name: c.name, country: c.country, img: c.img}))};
+    vm.z.glist = Math.round(tn(p.cardScale, 100) * tn(p.annScale, 100) / 100); return vm; }
   if (p.annOn && !force) { const ac = p.annId ? p.C.find(x => x.id === p.annId) : null; vm.chip = null; if (ac) { const cc = {no: ac.no, name: ac.name, country: ac.country, img: null};
       // ประกาศเข้ารอบตามตั้งค่า "ก่อนเปิดคะแนน จอแสดง": รูปและชื่อ → แถบรูปและชื่อ (ไม่มีช่องคะแนน)
       // รูปและชื่อ / ขีด / ไม่แสดง → แถบรูปและชื่อแบบไม่มีรูป / การ์ดชื่อ → การ์ดชื่อ
@@ -191,5 +226,6 @@ export function buildDisplay(p, opts) {
   if (vm.bar && vm.bar.ao && vm.logo !== null) vm.bar.lg = true; // มีโลโก้มุมขวาบน → เลื่อนตัวเลขหลบ
   if (vm.card) { vm.card.big = big; vm.card.ns = p.ns === 'usa' ? 'usa' : 'classic'; vm.card.pal = p.nsPal || 'usa'; vm.card.col = p.nsCol || ''; vm.card.pos = p.nsPos === 'r' ? 'r' : 'l'; vm.card.all = (p.C || []).map(c => ({name: c.name, country: c.country})); }
   if (vm.sum) vm.sum.big = big;
+  if (vm.glist) vm.glist.big = big;
   return vm;
 }
