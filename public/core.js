@@ -202,6 +202,13 @@ function buildDisplay0(p, opts) {
   if (force && (!c || !inR(p, p.round, c))) c = {id: -1, no: 1, name: 'ชื่อผู้เข้าประกวด', country: '', img: null};
   if (!c || (c.id !== -1 && !inR(p, p.round, c))) return vm;
   const qn = qcfgOf(p, p.round);
+  if (!force) { // รอบแบทเทิล: คนปัจจุบันมีคู่ → ขึ้นการ์ดชื่อ 2 ใบ ซ้าย-ขวา มีดาวตรงกลาง (คะแนนเฉลี่ยขึ้นใต้... เหนือการ์ดเมื่อเปิดคะแนนทั้งคู่)
+    const pr = ((p.bat || {})[p.round] || []).find(x => x[0] === c.id || x[1] === c.id), c1 = pr && p.C.find(x => x.id === pr[0]), c2 = pr && p.C.find(x => x.id === pr[1]);
+    if (c1 && c2 && inR(p, p.round, c1) && inR(p, p.round, c2)) {
+      const k1 = calc(p, p.round, c1), k2 = calc(p, p.round, c2), rev = !!(k1.rev && k2.rev && !qn.nm), cc = x => ({no: x.no, name: x.name, country: x.country});
+      vm.bt = {a: {c: cc(c1), avg: rev ? k1.avg : null}, b: {c: cc(c2), avg: rev ? k2.avg : null}, rev}; return vm;
+    }
+  }
   if (!force && qn.nm) { // รอบ "ไม่แสดงคะแนน": ไม่มีแถบคะแนนบนจอ หน้าตาตามตัวเลือก "ก่อนเปิดคะแนน จอแสดง" (ขีด = ว่าง เพราะรอบนี้ไม่มีช่องคะแนนให้ขีด)
     const pre = p.pre || 'dash', cc = {no: c.no, name: c.name, country: c.country, img: p.preImg === false ? null : c.img};
     if (pre === 'card') vm.card = {c: cc};
@@ -226,6 +233,7 @@ export function buildDisplay(p, opts) {
   if (vm.bar && vm.bar.ao && vm.logo !== null) vm.bar.lg = true; // มีโลโก้มุมขวาบน → เลื่อนตัวเลขหลบ
   if (vm.card) { vm.card.big = big; vm.card.ns = p.ns === 'usa' ? 'usa' : 'classic'; vm.card.pal = p.nsPal || 'usa'; vm.card.col = p.nsCol || ''; vm.card.pos = p.nsPos === 'r' ? 'r' : 'l'; vm.card.all = (p.C || []).map(c => ({name: c.name, country: c.country})); }
   if (vm.sum) vm.sum.big = big;
+  if (vm.bt) { vm.bt.big = big; vm.bt.pal = p.nsPal || 'usa'; vm.bt.col = p.nsCol || ''; }
   if (vm.glist) vm.glist.big = big;
   return vm;
 }

@@ -67,7 +67,7 @@ const COP = [
 const NEED = {
   edit: 'annLbls addcs addj editc editj jcode jdel del rdadd rdren rddel logoup logoclr preset aadd adel aph aphx img imgdel edall edsave edcancel edph edphx max jw sumPer sumSec sumScale introSec holdSec barScale cardScale annScale agg vm vmode pre big ns nsPal nsPos nsCol nsColReset lang',
   screen: 'hide toggle mode rank cur next prev rev revcur ann jopen',
-  advance: 'out rd qset gset qord qsave qreset qreload qundo pkset',
+  advance: 'out rd qset gset bdraw bclear qord qsave qreset qreload qundo pkset',
   scores: 'edsc savesc clrsc savevotes pkclear'
 };
 const NEEDOF = {}; Object.entries(NEED).forEach(([k, s]) => s.split(' ').forEach(x => { NEEDOF[x] = k; }));
@@ -234,6 +234,13 @@ async function vtrUpload(files, cid = 0) {
   }
 }
 const GM = {'': 'ไม่ใช้ (คัดตามคะแนนรวมเหมือนเดิม)', all: 'ประกาศรวมทุกทวีป (ต่อเนื่อง ไม่แยกทวีป)', grp: 'ประกาศทีละทวีป (ขึ้นรายชื่อทั้งทวีปพร้อมกัน)', one: 'ประกาศทีละประเทศ เรียงตามทวีป (ใต้ชื่อโชว์ชื่อทวีป)'};
+/* รอบแบทเทิล: สุ่มจับคู่แล้วล็อกทันที · กรรมการให้คะแนน 2 คนในคู่พร้อมกัน · จอขึ้นการ์ดชื่อซ้าย-ขวา + ดาวกลาง */
+function bBox(p, x) {
+  const pr = (p.bat || {})[x.id] || [], nm = id => { const c = p.C.find(z => z.id === id); return c ? esc(c.country ? c.country + ' · ' + c.name : c.name) : '(ลบแล้ว)'; };
+  return `<div data-need="advance" style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><b>⚔️ รอบแบทเทิล (ให้คะแนน 2 คนพร้อมกัน)</b>`
+    + (pr.length ? `<p class="mu" style="margin:6px 0 4px">🔒 คู่ถูกล็อกแล้ว ${pr.length} คู่ · ไล่ตามลำดับคู่ ทีละคู่ (เลือกคนไหนในคู่ก็ขึ้นทั้งสองคน)</p>${pr.map((q, i) => `<div class="ci"><div class="l"><b style="color:var(--gold)">${i + 1}</b>&nbsp; ${nm(q[0])} <span class="mu">&nbsp;⭐&nbsp;</span> ${nm(q[1])}</div></div>`).join('')}<div class="row" style="margin-top:6px"><button class="d" data-a="bclear" data-id="${x.id}">ปลดล็อก / ล้างคู่</button></div>`
+      : `<p class="mu" style="margin:6px 0 4px">ยังไม่ได้จับคู่ · กดแล้วระบบสุ่มทั้งรอบและล็อกคู่ไว้ทันที ถ้าจำนวนคนเป็นเลขคี่ จะเหลือ 1 คนให้คะแนนเดี่ยวตามปกติ · ถ้าไม่จับคู่ รอบนี้เป็นรอบปกติ</p><div class="row"><button data-a="bdraw" data-id="${x.id}">🎲 สุ่มคู่และล็อก</button></div>`) + '</div>';
+}
 /* คัดผู้เข้ารอบรายทวีป: ทวีปละกี่คน + รูปแบบประกาศ + ลำดับทวีป (ใช้เฉพาะรอบที่ตั้ง) */
 function gBox(p, x, c) {
   const labels = [...new Set(p.C.map(grpOf).filter(Boolean))].sort();
@@ -247,7 +254,7 @@ function gBox(p, x, c) {
 function qRoundCfg(p, x) {
   const c = qcfgOf(p, x.id), vc = vxCfg(p, x.id), am = vc.rv ? (vc.sh ? 2 : 1) : 0;
   const amBox = `<div data-need="edit" style="margin-top:6px"><div class="row" style="align-items:center"><span class="mu">รูปแบบประกาศเข้ารอบ</span><select data-am="${x.id}"><option value="0" ${am === 0 ? 'selected' : ''}>ประกาศแบบการ์ดชื่อ</option><option value="1" ${am === 1 ? 'selected' : ''}>ประกาศแบบสุ่มรูป (ไม่โชว์ตัว)</option><option value="2" ${am === 2 ? 'selected' : ''}>ประกาศแบบสุ่มรูปแล้วโชว์ตัว</option></select></div></div>`;
-  return amBox + gBox(p, x, c) + `<div data-need="advance" style="margin-top:6px"><div class="row" style="align-items:center"><span class="mu">ผู้เข้ารอบ</span><input data-qn="${x.id}" type="number" min="0" max="1000" step="1" value="${c.n0 || ''}" placeholder="ว่าง = ไม่คัด" style="max-width:110px;flex:none"><span class="mu">คน</span><label style="margin:0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qp="${x.id}" ${c.pv ? 'checked' : ''} style="width:auto"> ที่นั่ง Popular Vote</label><button data-a="qset" data-id="${x.id}">บันทึก</button></div><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qm="${x.id}" ${c.nm ? 'checked' : ''} style="width:auto"> ไม่แสดงคะแนน</label><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qg="${x.id}" ${c.ge ? 'checked' : ''} style="width:auto"> จบกลุ่มที่รอบนี้ (รอบถัดไปไม่เอาคะแนนรอบนี้มารวม แม้ไม่ได้คัดคน)</label><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qj="${x.id}" ${c.jc ? 'checked' : ''} style="width:auto"> ปิดรับคะแนนกรรมการรอบนี้ (กรรมการลงไม่ได้ จนกว่าจะเปิดรับ)</label><div style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><label style="margin:0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-pkr="${x.id}" ${c.pk ? 'checked' : ''} style="width:auto"> โหมดติ๊กเลือกคน (กรรมการติ๊กเลือกคนที่ผ่าน แทนการกดคะแนน)</label><div class="row" style="margin-top:6px;align-items:center"><span class="mu">กรรมการเลือกได้</span><input data-pkn="${x.id}" type="number" min="0" max="1000" step="1" value="${c.pn || ''}" placeholder="ว่าง = ไม่จำกัด" style="max-width:110px;flex:none"><span class="mu">คน ต่อกรรมการ 1 ท่าน</span><button data-a="pkset" data-id="${x.id}">บันทึก</button></div><p class="mu" style="margin:6px 0 0">เปิดแล้ว กรรมการจะเห็นรายชื่อผู้เข้าประกวดที่เหลือในรอบนี้ทั้งหมดให้ติ๊ก (ไม่ต้องรอแอดมินเลือกคนขึ้นจอทีละคน) ส่งแล้วล็อก · การคัดผู้เข้ารอบจะเรียงตามจำนวนกรรมการที่เลือกคนนั้น</p></div>${p.rounds[0] && p.rounds[0].id !== x.id ? `<div style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><div class="mu" style="margin-bottom:6px">ลำดับให้คะแนนรอบนี้</div><div class="btns" style="margin:0"><button data-a="qord" data-id="${x.id}" data-v="n" class="${c.ob === 'n' ? 'p' : ''}">${c.ob === 'n' ? '● ' : '○ '}ให้คะแนนเรียงตามเลขที่</button><button data-a="qord" data-id="${x.id}" data-v="a" class="${c.ob !== 'n' ? 'p' : ''}">${c.ob !== 'n' ? '● ' : '○ '}ให้คะแนนเรียงลำดับเข้ารอบก่อนหน้า</button></div>${c.ob !== 'n' && !(p.ordR || []).includes(x.id) ? '<p class="mu" style="margin:6px 0 0">ยังไม่มีลำดับประกาศจากรอบก่อน → ตอนนี้เรียงตามเลขที่ไปก่อน</p>' : ''}</div>` : ''}<p class="mu" style="margin:2px 0 0">รอบที่ตั้งจำนวนผู้เข้ารอบจะจบกลุ่มเอง · รอบที่ไม่คัดคน (ทุกคนผ่าน) คะแนนจะรวมกับรอบถัดไปในตารางสรุป</p>${c.nm ? '<p class="mu" style="margin:2px 0 0">กรรมการให้คะแนนปกติและเข้าตารางสรุปปกติ · คนสุดท้ายเฟดแล้ว ถ้ากรรมการส่งครบ จะซ่อนจอแล้วไปรอบถัดไปเอง (ถ้าตั้งจำนวนผู้เข้ารอบไว้ จะรอประกาศเข้ารอบก่อน) · ต้องตั้ง "การ์ดชื่อ" (วินาที) มากกว่า 0</p>' : ''}</div>`;
+  return amBox + gBox(p, x, c) + bBox(p, x) + `<div data-need="advance" style="margin-top:6px"><div class="row" style="align-items:center"><span class="mu">ผู้เข้ารอบ</span><input data-qn="${x.id}" type="number" min="0" max="1000" step="1" value="${c.n0 || ''}" placeholder="ว่าง = ไม่คัด" style="max-width:110px;flex:none"><span class="mu">คน</span><label style="margin:0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qp="${x.id}" ${c.pv ? 'checked' : ''} style="width:auto"> ที่นั่ง Popular Vote</label><button data-a="qset" data-id="${x.id}">บันทึก</button></div><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qm="${x.id}" ${c.nm ? 'checked' : ''} style="width:auto"> ไม่แสดงคะแนน</label><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qg="${x.id}" ${c.ge ? 'checked' : ''} style="width:auto"> จบกลุ่มที่รอบนี้ (รอบถัดไปไม่เอาคะแนนรอบนี้มารวม แม้ไม่ได้คัดคน)</label><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qj="${x.id}" ${c.jc ? 'checked' : ''} style="width:auto"> ปิดรับคะแนนกรรมการรอบนี้ (กรรมการลงไม่ได้ จนกว่าจะเปิดรับ)</label><div style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><label style="margin:0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-pkr="${x.id}" ${c.pk ? 'checked' : ''} style="width:auto"> โหมดติ๊กเลือกคน (กรรมการติ๊กเลือกคนที่ผ่าน แทนการกดคะแนน)</label><div class="row" style="margin-top:6px;align-items:center"><span class="mu">กรรมการเลือกได้</span><input data-pkn="${x.id}" type="number" min="0" max="1000" step="1" value="${c.pn || ''}" placeholder="ว่าง = ไม่จำกัด" style="max-width:110px;flex:none"><span class="mu">คน ต่อกรรมการ 1 ท่าน</span><button data-a="pkset" data-id="${x.id}">บันทึก</button></div><p class="mu" style="margin:6px 0 0">เปิดแล้ว กรรมการจะเห็นรายชื่อผู้เข้าประกวดที่เหลือในรอบนี้ทั้งหมดให้ติ๊ก (ไม่ต้องรอแอดมินเลือกคนขึ้นจอทีละคน) ส่งแล้วล็อก · การคัดผู้เข้ารอบจะเรียงตามจำนวนกรรมการที่เลือกคนนั้น</p></div>${p.rounds[0] && p.rounds[0].id !== x.id ? `<div style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><div class="mu" style="margin-bottom:6px">ลำดับให้คะแนนรอบนี้</div><div class="btns" style="margin:0"><button data-a="qord" data-id="${x.id}" data-v="n" class="${c.ob === 'n' ? 'p' : ''}">${c.ob === 'n' ? '● ' : '○ '}ให้คะแนนเรียงตามเลขที่</button><button data-a="qord" data-id="${x.id}" data-v="a" class="${c.ob !== 'n' ? 'p' : ''}">${c.ob !== 'n' ? '● ' : '○ '}ให้คะแนนเรียงลำดับเข้ารอบก่อนหน้า</button></div>${c.ob !== 'n' && !(p.ordR || []).includes(x.id) ? '<p class="mu" style="margin:6px 0 0">ยังไม่มีลำดับประกาศจากรอบก่อน → ตอนนี้เรียงตามเลขที่ไปก่อน</p>' : ''}</div>` : ''}<p class="mu" style="margin:2px 0 0">รอบที่ตั้งจำนวนผู้เข้ารอบจะจบกลุ่มเอง · รอบที่ไม่คัดคน (ทุกคนผ่าน) คะแนนจะรวมกับรอบถัดไปในตารางสรุป</p>${c.nm ? '<p class="mu" style="margin:2px 0 0">กรรมการให้คะแนนปกติและเข้าตารางสรุปปกติ · คนสุดท้ายเฟดแล้ว ถ้ากรรมการส่งครบ จะซ่อนจอแล้วไปรอบถัดไปเอง (ถ้าตั้งจำนวนผู้เข้ารอบไว้ จะรอประกาศเข้ารอบก่อน) · ต้องตั้ง "การ์ดชื่อ" (วินาที) มากกว่า 0</p>' : ''}</div>`;
 }
 function annBar(p) {
   return `<div class="noprint" style="margin:6px 0 10px;padding:8px;border:1px dashed var(--bd);border-radius:10px"><div class="row" style="align-items:center;margin-bottom:4px"><span class="mu">ขนาดการ์ดประกาศบนจอ (% · 100 = ปกติ)</span><input id="annScale" type="number" min="30" max="200" value="${p.annScale || 100}" style="max-width:90px;flex:none"><button data-a="annScale">บันทึก</button></div><div class="row noprint" style="align-items:center;margin:6px 0 2px"><span class="mu">ป้าย Winner (ว่าง = ค่าเริ่มต้น) · ป้ายรองชนะเลิศอันดับ 1–9 ล็อกไว้ ขึ้นแทนข้อความเล็กใต้เส้น (ชื่อใหญ่ → แทนชื่อประเทศ / ประเทศใหญ่ → แทนชื่อคน) รูปแบบบนจอตามตั้งค่า "ก่อนเปิดคะแนน จอแสดง" · กล่องประกาศไม่แสดงรูป</span></div><div class="row"><input id="lblW" placeholder="WINNER" value="${esc(p.lblW || '')}" maxlength="40"><button data-a="annLbls" style="flex:none">บันทึกป้าย Winner</button></div><div class="row" style="align-items:center;margin:6px 0 2px"><span class="mu">ประกาศผลกี่คน (1–10)</span><input id="winN" type="number" min="1" max="10" step="1" value="${p.winN || 3}" style="max-width:90px;flex:none"></div><label class="mu" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="winSkip1" ${p.winSkip1 === 0 ? '' : 'checked'}> ข้ามรองอันดับ 1 (ประกาศรองอันดับ 2 แล้วประกาศผู้ชนะเลย)</label><div class="btns" style="margin-top:6px"><button data-a="annwin">🏆 ประกาศผล (รอง → Winner)</button><button class="p" data-a="ann" data-v="start">▶ เริ่มประกาศเข้ารอบ</button><button data-a="ann" data-v="stop">หยุดประกาศ</button>${p.annOn ? `<button data-a="prev">◀ ก่อนหน้า</button><button class="p" data-a="next">ถัดไป ▶</button>` : ''}</div>${p.annOn ? `<div style="margin-top:8px"><b>ลำดับประกาศ</b><ol style="margin:4px 0 0;padding-left:22px">${(p.annIds || []).map((id, i) => { const c = p.C.find(x => x.id === id); return c ? `<li style="${i === p.annI ? 'color:var(--gold);font-weight:700' : i < p.annI ? 'opacity:.5' : ''}">${esc(c.country ? c.country + ' · ' + c.name : c.name)}${i === p.annI ? ' ◀ กำลังขึ้นจอ' : i === p.annI + 1 ? ' (คนถัดไป)' : ''}</li>` : ''; }).join('')}</ol></div><div class="mu" style="margin-top:6px">กำลังประกาศเข้ารอบ: ขึ้นการ์ดแล้ว ${Math.max(0, p.annI + 1)}/${p.annN} คน · กด "ถัดไป" เพื่อขึ้นการ์ดคนต่อไป (การ์ดค้างตามเวลา "การ์ดชื่อ" ที่ตั้งไว้ แล้วเฟดหายเอง) · พอการ์ดคนสุดท้ายเฟดหาย ระบบจะซ่อนจอแล้วไปรอบถัดไปให้เอง (หรือกดถัดไปหลังคนสุดท้ายเพื่อจบทันที)</div>` : ''}</div>`;
@@ -496,6 +503,23 @@ function sumVMHTML(s, L, z) {
   const body = rows.map((r, i) => `<div class="rrow" style="grid-template-columns:${tpl};--fs:${fs}px;animation-delay:${i * .1}s"><span class="rn">${r.rank}</span>${pc ? `<span class="rp">${ph(r.c.img, r.c.name)}</span>` : ''}<span class="rtn">${(n2 => n2[1] ? esc(n2[0]) + `<small>${esc(n2[1])}</small>` : esc(n2[0]))(nm2({c: r.c, big: s.big}))}</span>${r.per.map((x, xi) => (r.gone && r.gone[xi] ? J.map((j, k2) => `<span class="sc ${k2 === 0 && !(xi > 0 && r.gone[xi - 1]) ? 'bd' : ''}"></span>`).join('') + `<span class="sc av${J.length || (xi > 0 && r.gone[xi - 1]) ? '' : ' bd'}"></span>` + (C.gv ? '<span class="sc"></span>' : '') : J.map((j, k2) => `<span class="sc ${k2 === 0 ? 'bd' : ''}">${x && x.scores[k2] != null ? fmtn(x.scores[k2]) : '–'}</span>`).join('') + `<span class="sc${J.length ? '' : ' bd'} av">${x ? fmt3(x.avg) : '–'}</span>` + (C.gv ? `<span class="sc">${x && x.vote != null ? fmt3(x.vote) : '–'}</span>` : '')) + gtc(r, xi)).join('')}${C.tail > 1 ? `<span class="sc bd av">${fmt3(r.jt)}</span><span class="sc">${r.votes == null ? '–' : r.votes.toLocaleString('en-US')}</span><span class="sc">${r.vsc == null ? '–' : fmt3(r.vsc)}</span><span class="sc av">${fmt3(r.tot)}</span>` : tl2 === 1 ? `<span class="sc bd av">${fmt3(r.tot)}</span>` : ''}${pv ? `<span class="sc bd" style="font-size:${Math.min(fs, 26)}px">${r.pvv == null ? '–' : r.pvv.toLocaleString('en-US')}</span>` : ''}</div>`).join('');
   return `<div class="rkw" style="left:${(1920 - W) / 2}px;width:${W}px;transform:translateY(-50%) scale(${+k.toFixed(4)})"><div class="rkp" style="width:${W}px;--hs:${hs}px;--pw:${pw}px">${head}${body}</div></div>`;
 }
+/* รอบแบทเทิล: การ์ดชื่อสไตล์ดาว 2 ใบ ซ้าย-ขวา · ดาวของทั้งสองใบหันเข้าหากลางจอ (ใบซ้ายกลับด้าน) · เปิดคะแนนแล้วขึ้นคะแนนเฉลี่ยเหนือการ์ด */
+function btHTML(d, z) {
+  const k = Math.max(.3, (z || 100) / 100), all = [d.a.c, d.b.c], Z = 600, cu = d.pal === 'custom' ? nsCols(d.col) : null;
+  const nm = x => nm2({c: x.c, big: d.big}), lens = [d.a, d.b].map(x => [...nm(x)[0]].length);
+  let fs = usFs(Math.max(...lens));
+  for (const x of [d.a, d.b]) { const t = nm(x)[0]; while (fs > 26 && usTw(t, fs, 700, .015) > Z) fs -= 2; }
+  const s2 = x => { const t = nm(x)[1]; if (!t) return 34; let p = 34; while (p > 18 && usTw(t, p, 600, .07) > Z) p -= 1; return p; };
+  const p2 = Math.min(s2(d.a), s2(d.b));
+  const side = (x, l) => { const [big, sub] = nm(x);
+    return `<div class="us-bar btb ${l ? 'l' : 'r'}"><span class="us-sh"></span><div class="us-row"><span class="us-t1" style="font-size:${fs}px">${esc(big)}</span></div><div class="us-row b">${sub ? `<span class="us-t2" style="font-size:${p2}px">${esc(sub)}</span>` : ''}</div></div>`; };
+  const num = (x, l) => x.avg != null ? `<div class="bt-n ${l ? 'l' : 'r'}"><span class="us-t1">${fmt3(x.avg)}</span></div>` : '';
+  const fx = '<div class="us-fx"><i class="us-fg"></i><img class="us-fs" src="/us-star.png" alt=""></div>';
+  const cap = fx + (cu
+    ? '<div class="us-c0"><img class="us-ns" src="/us-star.png" alt=""><span class="us-nc"></span></div><div class="us-rv"><div class="us-capw"><img class="us-cap" src="/us-cap.png" alt=""><span class="us-ct"></span><span class="us-cb"></span></div></div>'
+    : '<div class="us-c0"><img class="us-ns" src="/us-star.png" alt=""></div><div class="us-rv"><img class="us-cap" src="/us-cap.png" alt=""></div>');
+  return `<div class="btw" style="transform:scale(${k});transform-origin:50% 1010px"><div class="ncard usa btm" data-pal="${esc(d.pal || 'usa')}"${cu ? ` style="--s1:${cu[0]};--s2:${cu[1]};--b1:${cu[2]};--b2:${cu[3]};--ta:${cu[4]};--tb:${cu[5]};--tc:${cu[6]}"` : ''}>${side(d.a, true)}${side(d.b, false)}<div class="bt-cap">${cap}</div>${num(d.a, true)}${num(d.b, false)}</div></div>`;
+}
 /* รายชื่อผู้เข้ารอบทั้งทวีป (ประกาศทีละทวีป) · ใช้แผงเดียวกับตารางอันดับ จึงเฟดเข้า/ออกเหมือนกัน */
 function glistHTML(g, z) {
   const rows = g.rows, n = rows.length, cols = n > 8 ? 2 : 1, per = Math.ceil(n / cols), pc = rows.some(r => r.img) ? 1 : 0;
@@ -522,16 +546,20 @@ function usBarW(d) {
 }
 const NS_DEF = ['#3d7bff', '#ff3d5a', '#0a2a9a', '#c4121f', '#0a3aa8', '#c4121f', '#ffffff'];
 const nsCols = s => { const a = String(s || '').split(','); return NS_DEF.map((df, i) => /^#[0-9a-f]{6}$/i.test(a[i] || '') ? a[i] : df); };
+/* การ์ดชื่อสไตล์ดาว (ใช้ทั้งการ์ดชื่อปกติและรอบแบทเทิล) · rt = กลับด้านทั้งชิ้น (ดาวอยู่ขวา แถบวิ่งไปซ้าย) */
+function usaNcard(d, rt) {
+  const big = nm2(d)[0], len = d.fl || [...big].length, sub = d.lbl || nm2(d)[1], fs = usFs(len), cu = d.pal === 'custom' ? nsCols(d.col) : null;
+  return `<div class="ncard usa${rt ? ' rt' : ''}" data-pal="${esc(d.pal || 'usa')}"${cu ? ` style="--s1:${cu[0]};--s2:${cu[1]};--b1:${cu[2]};--b2:${cu[3]};--ta:${cu[4]};--tb:${cu[5]};--tc:${cu[6]}"` : ''}><div class="us-wrap" style="--bw:${usBarW(d)}px"><div class="us-fx"><i class="us-fg"></i><img class="us-fs" src="/us-star.png" alt=""><i class="us-fl"></i></div>${cu ? '<div class="us-c0"><img class="us-ns" src="/us-star.png" alt=""><span class="us-nc"></span><span class="us-shs"></span></div><div class="us-rv"><div class="us-capw"><img class="us-cap" src="/us-cap.png" alt=""><span class="us-ct"></span><span class="us-cb"></span></div><span class="us-shc"></span>' : '<div class="us-c0"><img class="us-ns" src="/us-star.png" alt=""><span class="us-shs"></span></div><div class="us-rv"><img class="us-cap" src="/us-cap.png" alt=""><span class="us-shc"></span>'}<div class="us-bar" style="width:${usBarW(d)}px"><span class="us-sh"></span><div class="us-row"><span class="us-tw"><span class="us-t1" style="font-size:${fs}px">${esc(big)}</span></span></div><div class="us-row">${sub ? `<span class="us-tw us-tw2"><span class="us-t2">${esc(sub)}</span></span>` : ''}</div></div></div></div></div>`;
+}
 function cardHTML(d, z) {
   const c = d.c, big = nm2(d)[0], len = [...big].length, s = (z || 100) / 100, sub = d.lbl || nm2(d)[1];
   if (d.ns === 'usa') {
-    const fs = usFs(len), cu = d.pal === 'custom' ? nsCols(d.col) : null;
-    const rt = d.pos === 'r'; return `<div class="scl" style="transform:scale(${s});transform-origin:${rt ? 1830 : 90}px 990px"><div class="ncard usa${rt ? ' rt' : ''}" data-pal="${esc(d.pal || 'usa')}"${cu ? ` style="--s1:${cu[0]};--s2:${cu[1]};--b1:${cu[2]};--b2:${cu[3]};--ta:${cu[4]};--tb:${cu[5]};--tc:${cu[6]}"` : ''}><div class="us-wrap" style="--bw:${usBarW(d)}px"><div class="us-fx"><i class="us-fg"></i><img class="us-fs" src="/us-star.png" alt=""><i class="us-fl"></i></div>${cu ? '<div class="us-c0"><img class="us-ns" src="/us-star.png" alt=""><span class="us-nc"></span><span class="us-shs"></span></div><div class="us-rv"><div class="us-capw"><img class="us-cap" src="/us-cap.png" alt=""><span class="us-ct"></span><span class="us-cb"></span></div><span class="us-shc"></span>' : '<div class="us-c0"><img class="us-ns" src="/us-star.png" alt=""><span class="us-shs"></span></div><div class="us-rv"><img class="us-cap" src="/us-cap.png" alt=""><span class="us-shc"></span>'}<div class="us-bar" style="width:${usBarW(d)}px"><span class="us-sh"></span><div class="us-row"><span class="us-tw"><span class="us-t1" style="font-size:${fs}px">${esc(big)}</span></span></div><div class="us-row">${sub ? `<span class="us-tw us-tw2"><span class="us-t2">${esc(sub)}</span></span>` : ''}</div></div></div></div></div></div>`;
+    const rt = d.pos === 'r'; return `<div class="scl" style="transform:scale(${s});transform-origin:${rt ? 1830 : 90}px 990px">${usaNcard(d, rt)}</div>`;
   }
   const fs = len > 22 ? 46 : len > 16 ? 58 : len > 11 ? 70 : 86;
   return `<div class="scl" style="transform:scale(${s});transform-origin:50% 990px"><div class="ncard"><div class="n1" style="font-size:${fs}px">${esc(big)}</div>${sub ? `<i></i><div class="n2">${esc(sub)}</div>` : ''}</div></div>`;
 }
-const partOf = vm => vm.glist ? glistHTML(vm.glist, (vm.z || {}).glist) : vm.bar ? barHTML(vm.bar, vm.L, (vm.z || {}).bar) : vm.card ? cardHTML(vm.card, (vm.z || {}).card) : vm.sum ? sumVMHTML(sumPage(vm.sum, vm.pg || 0), vm.L, (vm.z || {}).sum) : '';
+const partOf = vm => vm.bt ? btHTML(vm.bt, (vm.z || {}).card) : vm.glist ? glistHTML(vm.glist, (vm.z || {}).glist) : vm.bar ? barHTML(vm.bar, vm.L, (vm.z || {}).bar) : vm.card ? cardHTML(vm.card, (vm.z || {}).card) : vm.sum ? sumVMHTML(sumPage(vm.sum, vm.pg || 0), vm.L, (vm.z || {}).sum) : '';
 function innerVM(vm) {
   let h = '';
   if (vm.chip) h += `<div class="stg">${esc(vm.chip)}</div>`;
@@ -543,11 +571,11 @@ const varsOf = vm => `--c1:${vm.col.c1};--c2:${vm.col.c2};--c3:${vm.col.c3}`;
 /* ตัวอย่างจอในหน้าแอดมิน: ทำตามเวลาค้างของการ์ดชื่อ/คะแนนเหมือนจอไลฟ์จริง */
 const pv = {part: '', t0: 0, exp: false, tm: 0, timed: 0, vm: null};
 function pvVM(p) {
-  const vm = buildDisplay(p), part = partOf(vm), timed = vm.card || vm.glist ? vm.t.intro : vm.bar ? (vm.bar.R ? vm.t.hold : vm.t.intro) : 0;
+  const vm = buildDisplay(p), part = partOf(vm), timed = vm.bt ? (vm.bt.rev ? vm.t.hold : vm.t.intro) : vm.card || vm.glist ? vm.t.intro : vm.bar ? (vm.bar.R ? vm.t.hold : vm.t.intro) : 0;
   if (part !== pv.part) { pv.part = part; pv.t0 = Date.now(); pv.exp = false; }
   if (timed > 0 && !pv.exp && Date.now() - pv.t0 >= timed * 1000) pv.exp = true;
   pv.timed = timed; pv.vm = vm;
-  return timed > 0 && pv.exp ? {...vm, bar: null, card: null, glist: null} : vm;
+  return timed > 0 && pv.exp ? {...vm, bar: null, card: null, glist: null, bt: null} : vm;
 }
 function pvArm() {
   clearTimeout(pv.tm);
@@ -556,16 +584,16 @@ function pvArm() {
     const part = pv.part, cv = sw.querySelector('.cv'); if (!cv || !document.contains(sw)) return;
     await fadeOut(cv, false);
     if (pv.part !== part || !document.contains(sw)) return;
-    pv.exp = true; cv.innerHTML = innerVM({...pv.vm, bar: null, card: null, glist: null});
+    pv.exp = true; cv.innerHTML = innerVM({...pv.vm, bar: null, card: null, glist: null, bt: null});
   }, Math.max(0, pv.t0 + pv.timed * 1000 - Date.now()));
 }
 const dHTMLp = (p, force) => { const vm = force ? buildDisplay(p, {force}) : pvVM(p); return `<div class="sw"${force ? '' : ' data-live="1"'} style="${varsOf(vm)}"><div class="cv">${innerVM(vm)}</div></div>`; };
 
 /* เฟดออก 1 วินาที (ใช้ทั้งจอไลฟ์จริงและตัวอย่างในหน้าแอดมิน) */
 async function fadeOut(cv, scoresOnly) {
-  const bar = cv && cv.querySelector('.bar'), pan = cv && cv.querySelector('.rkp'), card = cv && cv.querySelector('.ncard');
-  if (!bar && !pan && !card) return false;
-  if (bar) {
+  const bar = cv && cv.querySelector('.bar'), pan = cv && cv.querySelector('.rkp'), card = cv && cv.querySelector('.ncard'), btw = cv && cv.querySelector('.btw');
+  if (!bar && !pan && !card && !btw) return false;
+  if (btw) { btw.classList.add('fo'); btw.querySelectorAll('.ncard').forEach(e => { e.style.animationDelay = '0s'; e.classList.add('fo'); }); } else if (bar) {
     bar.querySelectorAll(scoresOnly ? '.js:not(.dim)' : '.js').forEach(e => { e.style.animationDelay = '0s'; e.classList.add('fo'); });
     if (!scoresOnly) { bar.style.animationDelay = '0s'; bar.classList.add('fo'); }
   } else if (card) {
@@ -606,9 +634,9 @@ function displayMode() {
     if (sk !== skey) { skey = sk; pidx = 0; }
     const np = vm0.sum ? sumPages(vm0.sum) : 1; if (pidx >= np) pidx = np - 1;
     const vm = {...vm0, pg: pidx};
-    const part = partOf(vm), timed = vm.card || vm.glist ? vm.t.intro : vm.bar ? (vm.bar.R ? vm.t.hold : vm.t.intro) : vm.sum ? vm.sum.sec : 0;
+    const part = partOf(vm), timed = vm.bt ? (vm.bt.rev ? vm.t.hold : vm.t.intro) : vm.card || vm.glist ? vm.t.intro : vm.bar ? (vm.bar.R ? vm.t.hold : vm.t.intro) : vm.sum ? vm.sum.sec : 0;
     if (part !== expired) expired = '';
-    const isExp = !!timed && part === expired, sh = isExp ? {...vm, bar: null, card: null, sum: null, glist: null} : vm;
+    const isExp = !!timed && part === expired, sh = isExp ? {...vm, bar: null, card: null, sum: null, glist: null, bt: null} : vm;
     const html = innerVM(sh), k = varsOf(vm) + html, shownPart = isExp ? '' : part;
     if (k !== lastKey) {
       // แอนิเมชันออก (ย้อนกลับของตอนเข้า) เมื่อแถบคะแนน/การ์ดชื่อ/ตารางอันดับเปลี่ยนหรือถูกซ่อน
@@ -755,6 +783,7 @@ function pick(logo, cb) {
 }
 const numOrNull = v => { v = String(v ?? '').trim(); return v === '' ? '' : v; };
 const onClick = async e => {
+  if (ST.role === 'judge') { const jb = e.target.closest('[data-jf]'); if (jb && jb.dataset.jf) { jf = jb.dataset.jf; return judgeRender(); } }
   const sf = e.target.closest('[data-sf]'); if (sf) { const b = sf.nextElementSibling, c = !b.hidden; b.hidden = c; sf.classList.toggle('c', c); FOLD['sub:' + sf.dataset.sf] = c; saveFold(); if (!c && sf.dataset.sf === 'vtrfiles') { render(); thBackfill(); } return; }
   const fh = e.target.closest('h2.fold'); if (fh) return foldToggle(fh);
   if (ST.role === 'judge') { const pb = e.target.closest('[data-pk]'); if (pb) return pkToggle(+pb.dataset.pk); if (e.target.closest('[data-pkok]')) return pkSubmit(); }
@@ -834,6 +863,8 @@ const onClick = async e => {
   if (a === 'pkset') return act('pkset', {id, on: document.querySelector(`[data-pkr="${id}"]`).checked, n: document.querySelector(`[data-pkn="${id}"]`).value});
   if (a === 'pkclear') { if (!confirm('ปลดล็อกให้กรรมการท่านนี้เลือกใหม่? สิ่งที่เลือกไว้จะถูกลบ')) return; return act('pkclear', {id: ST.p.round, jid: +b.dataset.jid}); }
   if (a === 'qset') { QS = {round: 0, ids: null}; return act('qset', qArgs(id)); }
+  if (a === 'bdraw') { if (!confirm('สุ่มจับคู่ทั้งรอบและล็อกไว้เลย ใช่ไหม?')) return; return act('bdraw', {id}); }
+  if (a === 'bclear') { if (!confirm('ปลดล็อกและล้างคู่ทั้งหมดของรอบนี้? (คะแนนที่ให้ไปแล้วไม่หาย)')) return; return act('bclear', {id}); }
   if (a === 'gset') { QS = {round: 0, ids: null}; const q = k => document.querySelector(`[data-${k}="${id}"]`); return act('gset', {id, gm: q('gm').value, gn: q('gn').value, go: q('go').value.split(/[,;\n]/).map(v => v.trim()).filter(Boolean)}); }
   if (a === 'qreset') { QS = {round: 0, ids: null}; return render(); }
   if (a === 'qreload') { try { await load(); } catch (er) { alert(er.message); } return render(); }
@@ -957,7 +988,7 @@ const onChange = async e => {
 };
 
 /* ---------- กรรมการ (ปุ่มกดแบบเครื่องคิดเลข) ---------- */
-let JD = null, kv = '', jmsg = '', jkey = '', jbusy = false;
+let JD = null, kv = '', kv2 = '', jf = 'a', jmsg = '', jkey = '', jbusy = false;
 async function judgeLoad() { JD = await api('judge'); }
 // ตารางคะแนนรวมบนจอกรรมการ (ชุดเดียวกับที่จอไลฟ์กำลังโชว์ อ่านง่ายบนมือถือ เลื่อนดูได้ทุกอันดับ)
 function rankV(s, d) {
@@ -965,13 +996,25 @@ function rankV(s, d) {
   return `<div class="box"><div class="mu" style="text-align:center">${esc(d.pgName)}</div><h2 style="text-align:center">${esc(s.title)}</h2><div style="overflow-x:auto"><table><thead><tr><th class="n">#</th><th>ผู้เข้าประกวด</th>${cols.map(r => `<th class="n">${esc(r.name)}</th>`).join('')}<th class="n">รวม</th></tr></thead><tbody>${s.rows.map(r => `<tr><td class="n"><b>${r.rank}</b></td><td>${esc(r.c.country ? r.c.country + ' · ' + r.c.name : r.c.name)}</td>${cols.map((x, i) => `<td class="n">${cell(r.per[i] && r.per[i].avg)}</td>`).join('')}<td class="n"><b>${cell(r.tot)}</b></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function judgeRender() {
-  const d = JD, c = d.current, mine = d.mine, k2 = d.round + ':' + (c ? c.id : 0);
-  if (jkey !== k2) { jkey = k2; kv = mine == null ? '' : String(mine); jmsg = ''; }
+  const d = JD, c = d.current, mine = d.mine, k2 = d.round + ':' + (c ? c.id : 0) + ':' + (d.partner ? d.partner.id : 0);
+  if (jkey !== k2) { jkey = k2; kv = mine == null ? '' : String(mine); kv2 = d.mine2 == null ? '' : String(d.mine2); jf = mine == null ? 'a' : 'b'; jmsg = ''; }
   if (d.skip && !d.ranking) { app.innerHTML = topbar('กรรมการ: ' + esc(d.name)) + `<div class="box" style="text-align:center"><div class="mu">${esc(d.pgName)} · ${esc(d.round)}</div><p class="mu" style="margin-top:14px">รอบนี้คุณไม่ต้องให้คะแนน</p></div>`; return; }
   if (d.ranking) { app.innerHTML = topbar('กรรมการ: ' + esc(d.name)) + rankV(d.ranking, d); return; }
   if (d.pick && d.pick.on) return pickRender();
+  if (c && d.partner) return battleRender();
   app.innerHTML = topbar('กรรมการ: ' + esc(d.name)) + `<div class="box" style="text-align:center"><div class="mu">${esc(d.pgName)} · ${esc(d.round)}</div>` + (!c ? '<p class="mu">รอผู้ดูแลเลือกผู้เข้าประกวด…</p>' : `${c.img ? `<div class="jph" style="margin-top:8px">${ph(c.img)}</div>` : ''}<div style="font-size:2.2rem;font-weight:700;line-height:1.2;text-transform:uppercase;margin-top:${c.img ? 0 : 14}px">${esc(c.country || c.name)}</div>${c.country ? `<div style="font-size:1.4rem;font-weight:500;line-height:1.25;margin-top:2px;text-transform:uppercase">${esc(c.name)}</div>` : ''}`
     + (c.revealed ? `<p class="mu">เปิดคะแนนแล้ว แก้ไขไม่ได้ คะแนนที่คุณให้: ${mine ?? '-'}</p>` : mine != null ? `<div class="val">${fmtn(mine)}</div><p class="ok" style="margin:6px 0">ส่งคะแนนแล้ว ล็อกเรียบร้อย แก้ไขไม่ได้</p><p class="mu">ถ้าต้องแก้ไข ให้แจ้งผู้ดูแล</p>` : d.closed ? '<p class="mu" style="margin-top:14px">ยังไม่เปิดให้ลงคะแนนรอบนี้ รอผู้ดูแลเปิด…</p>' : `<div class="val">${kv === '' ? '<span class="mu">–</span>' : esc(kv)}</div><div class="mu">คะแนนเต็ม ${d.max}</div><div class="kp">${'123456789'.split('').map(k => `<button data-k="${k}">${k}</button>`).join('')}<button data-k="max">${d.max}</button><button data-k=".">.</button><button data-k="0">0</button><button data-k="del">⌫</button><button class="cf" data-k="ok">ยืนยัน</button></div><p class="bad" style="margin:8px 0 0">${esc(jmsg)}</p>`)) + '</div>';
+}
+/* ---------- กรรมการ: รอบแบทเทิล (ให้คะแนน 2 คนพร้อมกัน ใส่ครบทั้งคู่แล้วกดส่งครั้งเดียว) ---------- */
+const bLocked = d => d.mine != null && (!d.partner || d.mine2 != null);
+function battleRender() {
+  const d = JD, c = d.current, q = d.partner, rev = c.revealed || q.revealed, y = window.scrollY, lock = bLocked(d);
+  const box = (x, v, mine, f) => { const sent = mine != null, on = !rev && !sent && !lock && jf === f;
+    return `<div data-jf="${sent || rev ? '' : f}" style="flex:1;min-width:0;border:2px solid ${on ? 'var(--gold)' : 'var(--bd)'};border-radius:14px;padding:10px 6px;background:${on ? 'rgba(255,255,255,.04)' : 'transparent'}">${x.img ? `<div class="jph" style="width:72px;height:72px;font-size:2rem">${ph(x.img)}</div>` : ''}<div style="font-size:1.15rem;font-weight:700;line-height:1.15;text-transform:uppercase;word-break:break-word">${esc(x.country || x.name)}</div>${x.country ? `<div style="font-size:.9rem;line-height:1.2;text-transform:uppercase" class="mu">${esc(x.name)}</div>` : ''}<div class="val" style="font-size:2.4rem">${sent ? fmtn(mine) : v === '' ? '<span class="mu">–</span>' : esc(v)}</div>${sent ? '<div class="ok" style="font-size:.8rem">ส่งแล้ว 🔒</div>' : ''}</div>`; };
+  app.innerHTML = topbar('กรรมการ: ' + esc(d.name)) + `<div class="box" style="text-align:center"><div class="mu">${esc(d.pgName)} · ${esc(d.round)} · ⚔️ แบทเทิล</div><div style="display:flex;gap:8px;align-items:stretch;margin-top:8px">${box(c, kv, d.mine, 'a')}<div style="align-self:center;font-weight:800;color:var(--gold)">VS</div>${box(q, kv2, d.mine2, 'b')}</div>`
+    + (rev ? `<p class="mu" style="margin-top:10px">เปิดคะแนนแล้ว แก้ไขไม่ได้ · คะแนนที่คุณให้: ${d.mine ?? '-'} / ${d.mine2 ?? '-'}</p>` : lock ? '<p class="ok" style="margin:10px 0 4px">ส่งคะแนนทั้ง 2 คนแล้ว ล็อกเรียบร้อย แก้ไขไม่ได้</p><p class="mu">ถ้าต้องแก้ไข ให้แจ้งผู้ดูแล</p>' : d.closed ? '<p class="mu" style="margin-top:14px">ยังไม่เปิดให้ลงคะแนนรอบนี้ รอผู้ดูแลเปิด…</p>'
+      : `<div class="mu" style="margin-top:8px">แตะช่องของแต่ละคนเพื่อใส่คะแนน · คะแนนเต็ม ${d.max}</div><div class="kp">${'123456789'.split('').map(k => `<button data-k="${k}">${k}</button>`).join('')}<button data-k="max">${d.max}</button><button data-k=".">.</button><button data-k="0">0</button><button data-k="del">⌫</button><button class="cf" data-k="ok">ส่งคะแนนทั้ง 2 คน</button></div><p class="bad" style="margin:8px 0 0">${esc(jmsg)}</p>`) + '</div>';
+  window.scrollTo(0, y);
 }
 /* ---------- กรรมการ: โหมดติ๊กเลือกคน ---------- */
 let pkSel = new Set(), pkKey = '';
@@ -1016,24 +1059,26 @@ async function pkSubmit() {
   jbusy = false; judgeRender();
 }
 async function press(k) {
-  const d = JD, c = d.current; if (d.skip || d.closed || !c || c.revealed || d.mine != null || jbusy) return;
+  const d = JD, c = d.current, two = !!(c && d.partner); if (d.skip || d.closed || !c || c.revealed || (two && d.partner.revealed) || bLocked(d) || jbusy) return;
   jmsg = '';
-  if (k === 'del') kv = kv.slice(0, -1);
-  else if (k === 'max') kv = String(d.max);
-  else if (k === '.') { if (!kv.includes('.')) kv = (kv || '0') + '.'; }
+  if (two) { if (jf === 'a' && d.mine != null) jf = 'b'; if (jf === 'b' && d.mine2 != null) jf = 'a'; }
+  const B = two && jf === 'b', get = () => B ? kv2 : kv, put = x => { if (B) kv2 = x; else kv = x; }, bad = x => x === '' || x === '.' || isNaN(+x);
+  if (k === 'del') put(get().slice(0, -1));
+  else if (k === 'max') put(String(d.max));
+  else if (k === '.') { if (!get().includes('.')) put((get() || '0') + '.'); }
   else if (k === 'ok') {
-    if (kv === '' || kv === '.' || isNaN(+kv)) jmsg = 'กรุณากรอกคะแนน';
+    if (two ? ((d.mine == null && bad(kv)) || (d.mine2 == null && bad(kv2))) : bad(kv)) { jmsg = two ? 'กรุณากรอกคะแนนให้ครบทั้ง 2 คน' : 'กรุณากรอกคะแนน'; if (two) jf = d.mine == null && bad(kv) ? 'a' : 'b'; }
     else {
       jbusy = true;
-      try { await api('score', {score: kv}); await judgeLoad(); }
+      try { await api('score', two ? {score: d.mine == null ? kv : undefined, score2: d.mine2 == null ? kv2 : undefined} : {score: kv}); await judgeLoad(); }
       catch (e) { jmsg = e.status === 409 ? e.message : 'ส่งไม่สำเร็จ กรุณาลองอีกครั้ง'; if (e.status === 409) { try { await judgeLoad(); } catch (x) {} } }
       jbusy = false;
     }
   } else {
-    let n = kv === '0' ? k : kv + k;
+    const cv0 = get(); let n = cv0 === '0' ? k : cv0 + k;
     // ถ้าต่อเลขแล้วเกินคะแนนเต็ม (เช่น เต็ม 10 กด 9 แล้วกด 5 = 95) ให้เติมจุดทศนิยมให้เอง เป็น 9.5
-    if (kv !== '' && kv !== '0' && !kv.includes('.') && +n > d.max) n = kv + '.' + k;
-    if (/^\d*\.?\d{0,2}$/.test(n) && +n <= d.max) kv = n;
+    if (cv0 !== '' && cv0 !== '0' && !cv0.includes('.') && +n > d.max) n = cv0 + '.' + k;
+    if (/^\d*\.?\d{0,2}$/.test(n) && +n <= d.max) put(n);
   }
   judgeRender();
 }
