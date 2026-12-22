@@ -304,7 +304,7 @@ async function judgeSubmit(env, me, b) {
   const pg = me.pg, s = await getS(env, pg); let rd = await curRound(env, pg, s);
   const c = +s.cur ? await own(env, 'contestants', +s.cur, pg) : null;
   if (!rd || !c) return J({ error: 'ยังไม่มีผู้เข้าประกวดที่เปิดให้ให้คะแนน' }, 409);
-  const rdA = rd, lnk0 = +jparse(s.lnk, {})[rd.id] || 0; // รอบรวม: รอบนี้ผูกกับรอบที่ 2 (ให้คะแนนรอบ 2 ได้เมื่อแอดมินสั่งเปิด)
+  let rdA = rd; const lnk0 = +jparse(s.lnk, {})[rd.id] || 0; // รอบรวม: รอบนี้ผูกกับรอบที่ 2 (ให้คะแนนรอบ 2 ได้เมื่อแอดมินสั่งเปิด)
   if (b.lk) { if (!lnk0 || s.lkst !== '1') return J({ error: 'ยังไม่เปิดให้ให้คะแนนรอบที่ 2 รอผู้ดูแลเปิด' }, 409); rdA = rd; rd = await ownRound(env, lnk0, pg); if (!rd) return J({ error: 'ไม่พบรอบที่ 2' }, 409); }
   if (await elimBefore(env, pg, rd.id, c.id)) return J({ error: 'ผู้เข้าประกวดคนนี้ไม่ได้อยู่ในรอบนี้' }, 409);
   if ((nojOf(s)[rd.id] || []).map(Number).includes(me.jid)) return J({ error: 'รอบนี้คุณไม่ต้องให้คะแนน' }, 409);
