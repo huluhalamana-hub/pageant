@@ -8,7 +8,7 @@ const nm = (s, n = 100) => txt(s, n).toUpperCase();
 const UP = s => String(s ?? '').toUpperCase();
 const r2 = n => Math.round(n * 100) / 100;
 const BUILD = 'v80'; // เลขเวอร์ชัน: จอไลฟ์เทียบกับของตัวเอง ถ้าไม่ตรง (มีการอัปเดตระบบ) จะรีโหลดหน้าเอง
-const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', ns: 'classic', bs: 'classic', nsPal: 'usa', nsCol: '', nsPos: 'l', preImg: '1', avgOnly: '0', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', winSkip1: '1', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', cgrp: '{}', sumG: '0', annG: '', annSt: '[]', ord: '{}', vx: '{}', qv: '{}', annPre: '{}' };
+const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', ns: 'classic', bs: 'classic', nsPal: 'usa', nsCol: '', nsPos: 'l', preImg: '1', avgOnly: '0', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', winSkip1: '1', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', cgrp: '{}', bat: '{}', sumG: '0', annG: '', annSt: '[]', ord: '{}', vx: '{}', qv: '{}', annPre: '{}' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 // ---------- CO-ADMIN: รหัสผู้ช่วยแอดมินของแต่ละเวที ติ๊กสิทธิ์ได้ (edit=แก้ไขข้อมูล/ตั้งค่า, scores=แก้คะแนน, advance=จัดการผู้เข้ารอบ, screen=สั่งขึ้นจอ) ----------
@@ -53,7 +53,7 @@ const cleanPerms = o => { const r = {}; PKEYS.forEach(k => (r[k] = !!(o && o[k])
 const PERM = {
   addc: 'edit', addcs: 'edit', editc: 'edit', editcs: 'edit', delc: 'edit', delmany: 'edit', addj: 'edit', editj: 'edit', jcode: 'edit', delj: 'edit', rdadd: 'edit', rdren: 'edit', rddel: 'edit', intotal: 'edit', rjskip: 'edit', img: 'edit',
   setscores: 'scores', clearscores: 'scores', savevotes: 'scores', pkclear: 'scores', pkset: 'advance',
-  out: 'advance', outmany: 'advance', rd: 'advance', qualify: 'advance', qundo: 'advance', qset: 'advance', qord: 'advance', gset: 'advance',
+  out: 'advance', outmany: 'advance', rd: 'advance', qualify: 'advance', qundo: 'advance', qset: 'advance', qord: 'advance', gset: 'advance', bdraw: 'advance', bclear: 'advance',
   vnew: 'edit', vput: 'edit', vedit: 'edit', vmove: 'edit', vdel: 'edit', vset: 'edit', vopen: 'screen', vplay: 'screen', vstop: 'screen', vclose: 'screen', iopen: 'screen', inext: 'screen', iprev: 'screen', iclose: 'screen',
   cur: 'screen', annwin: 'screen', step: 'screen', reveal: 'screen', revmany: 'screen', annstart: 'screen', annstop: 'screen', jopen: 'screen',
   coadd: 'admin', coedit: 'admin', cocode: 'admin', codel: 'admin',
@@ -122,7 +122,7 @@ async function snapshot(env, pgId, opt = {}) {
     showLogo: s.showLogo === '1', showRound: s.showRound === '1', auto: s.auto === '1', col: { c1: s.c1, c2: s.c2, c3: s.c3 }, logo: iu('logo', pgId), round, cur: +s.cur,
     annOn: +s.annAt > 0, annIds: +s.annAt > 0 ? (() => { try { return JSON.parse(s.ann); } catch (e) { return []; } })() : [], annN: (() => { try { return JSON.parse(s.ann).length; } catch (e) { return 0; } })(), annI: +s.annI,
     lblW: s.lblW, winN: Math.min(10, Math.max(1, +s.winN || 3)), winSkip1: s.winSkip1 === '0' ? 0 : 1,
-    annG: +s.annAt > 0 ? (s.annG || '') : '', annSt: +s.annAt > 0 && s.annG === 'grp' ? jparse(s.annSt, []) : [],
+    bat: Object.fromEntries(Object.entries(jparse(s.bat, {})).map(([k, v]) => [k, (v && v.pairs) || []])), annG: +s.annAt > 0 ? (s.annG || '') : '', annSt: +s.annAt > 0 && s.annG === 'grp' ? jparse(s.annSt, []) : [],
     annL: +s.annAt > 0 && (s.annWin === '1' || s.annG) ? ((() => { try { return JSON.parse(s.annLbl); } catch (e) { return []; } })()[+s.annI] || '') : '',
     annId: +s.annAt > 0 ? ((() => { try { return JSON.parse(s.ann); } catch (e) { return []; } })()[+s.annI] || 0) : 0,
     vx: await vtrSnap(env, pgId, s),
@@ -190,7 +190,15 @@ const ownIds = async (env, pg, raw) => {
   return ok;
 };
 // ลำดับให้คะแนนของรอบ: ถ้าไม่ได้เลือก "ตามเลขที่" และรอบก่อนเคยประกาศเข้ารอบไว้ → เรียงตามลำดับที่ประกาศ (คนที่ไม่อยู่ในลำดับนั้น เช่น เพิ่มทีหลัง ต่อท้ายตามเลขที่) ไม่งั้นเรียงตามเลขที่
-const orderedIds = async (env, pg, rid, s) => {
+// ===== รอบแบทเทิล: ให้คะแนน 2 คนพร้อมกัน · คู่สุ่มแล้วล็อกไว้ใน settings.bat = {รหัสรอบ: {pairs: [[a,b],...]}} (คนที่เหลือเดี่ยวให้คะแนนปกติ) =====
+const batOf = (s, rid) => { const o = jparse(s.bat, {})[rid]; return o && Array.isArray(o.pairs) ? o.pairs : []; };
+const partnerOf = (s, rid, cid, ok) => { for (const [a, b] of batOf(s, rid)) { if (a === cid && (!ok || ok.has(b))) return b; if (b === cid && (!ok || ok.has(a))) return a; } return 0; };
+const orderedIds = async (env, pg, rid, s) => { // รอบแบทเทิล: เรียงตามคู่ (A1,B1,A2,B2,…) แล้วคนเดี่ยวต่อท้าย
+  s = s || await getS(env, pg); const ids = await orderedIds0(env, pg, rid, s), pr = batOf(s, rid); if (!pr.length) return ids;
+  const has = new Set(ids), out = [], used = new Set(); pr.forEach(([a, b]) => { if (has.has(a) && has.has(b) && !used.has(a) && !used.has(b)) { out.push(a, b); used.add(a); used.add(b); } });
+  return out.concat(ids.filter(x => !used.has(x)));
+};
+const orderedIds0 = async (env, pg, rid, s) => {
   const ids = await activeIds(env, pg, rid); s = s || await getS(env, pg);
   let q = {}, o = {}; try { q = JSON.parse(s.qcfg) || {}; } catch (e) {} try { o = JSON.parse(s.ord) || {}; } catch (e) {}
   const a = o[rid]; if ((q[rid] || {}).ob === 'n' || !Array.isArray(a) || !a.length) return ids;
@@ -210,7 +218,7 @@ const ahSet = (env, pg, v) => setS(env, pg, 'ahAt', v);
 async function lastShown(env, pg, s) {
   if (+s.annAt > 0 || !(+s.holdSec > 0) || s.mode !== 'current' || s.hide === '1' || !+s.cur) return false; // กำลังประกาศอยู่ ห้ามซ่อนจอเอง
   const rd = await curRound(env, pg, s); if (!rd) return false;
-  const l = await orderedIds(env, pg, rd.id, s); if (!l.length || l[l.length - 1] !== +s.cur) return false; // คนสุดท้ายตามลำดับจริงของรอบ (รอบหลังเรียงตามลำดับประกาศเข้ารอบ ไม่ใช่ตามเลขที่)
+  const l = await orderedIds(env, pg, rd.id, s); if (!l.length || !(l[l.length - 1] === +s.cur || l[l.length - 1] === partnerOf(s, rd.id, +s.cur))) return false; // คนสุดท้ายตามลำดับจริงของรอบ (แบทเทิล: คู่สุดท้ายก็นับ) (รอบหลังเรียงตามลำดับประกาศเข้ารอบ ไม่ใช่ตามเลขที่)
   const rs = await env.DB.prepare('SELECT revealed FROM results WHERE round_id=? AND contestant_id=?').bind(rd.id, +s.cur).first();
   return !!(rs && rs.revealed);
 }
@@ -253,7 +261,7 @@ async function nmAutoNext(env, pg) {
   let q = {}; try { q = JSON.parse(s.qcfg) || {}; } catch (e) {}
   const cfg = q[rd.id] || {}; if (!cfg.nm) return false;
   if (!(+s.introSec > 0) || Date.now() < (+s.curAt || 0) + +s.introSec * 1000 + 3500) return false;
-  const ids = await orderedIds(env, pg, rd.id, s); if (!ids.length || +s.cur !== ids[ids.length - 1]) return false;
+  const ids = await orderedIds(env, pg, rd.id, s); if (!ids.length || !(+s.cur === ids[ids.length - 1] || partnerOf(s, rd.id, +s.cur) === ids[ids.length - 1])) return false;
   if (cfg.gm && +cfg.gn > 0) return false; // คัดรายทวีป: รอประกาศเข้ารอบก่อน
   if (+cfg.n > 0 && +cfg.n < ids.length) return false;
   const { t, n } = await needScored(env, pg, rd.id, +s.cur, s);
@@ -286,22 +294,32 @@ async function judgeSubmit(env, me, b) {
   const pg = me.pg, s = await getS(env, pg), rd = await curRound(env, pg, s);
   const c = +s.cur ? await own(env, 'contestants', +s.cur, pg) : null;
   if (!rd || !c) return J({ error: 'ยังไม่มีผู้เข้าประกวดที่เปิดให้ให้คะแนน' }, 409);
-  const rs = await env.DB.prepare('SELECT revealed,is_out FROM results WHERE round_id=? AND contestant_id=?').bind(rd.id, c.id).first();
   if (await elimBefore(env, pg, rd.id, c.id)) return J({ error: 'ผู้เข้าประกวดคนนี้ไม่ได้อยู่ในรอบนี้' }, 409);
   if ((nojOf(s)[rd.id] || []).map(Number).includes(me.jid)) return J({ error: 'รอบนี้คุณไม่ต้องให้คะแนน' }, 409);
-  if (rs && rs.revealed) return J({ error: 'เปิดคะแนนแล้ว แก้ไขไม่ได้' }, 409);
   try { if (((JSON.parse(s.qcfg) || {})[rd.id] || {}).jc) return J({ error: 'ยังไม่เปิดให้ลงคะแนนรอบนี้ รอผู้ดูแลเปิด' }, 409); } catch (e) {}
-  const max = +s.max, v = r2(Number(b.score));
-  if (b.score === '' || b.score == null || !Number.isFinite(v) || v < 0 || v > max) return J({ error: `คะแนนต้องอยู่ระหว่าง 0 ถึง ${max}` }, 400);
-  const r = await env.DB.prepare('INSERT INTO scores(round_id,contestant_id,judge_id,score) VALUES(?,?,?,?) ON CONFLICT(round_id,contestant_id,judge_id) DO NOTHING').bind(rd.id, c.id, me.jid, v).run();
-  if (r.meta.changes !== 1) return J({ error: 'ส่งคะแนนไปแล้ว ล็อกแล้ว แก้ไขเองไม่ได้ ถ้าต้องแก้ให้แจ้งผู้ดูแล' }, 409);
+  // รอบแบทเทิล: คู่ของคนปัจจุบัน (ให้คะแนน 2 คนในครั้งเดียว: score = คนปัจจุบัน, score2 = คู่)
+  const pid = partnerOf(s, rd.id, c.id, new Set(await activeIds(env, pg, rd.id))), tg = [{ id: c.id, v: b.score }];
+  if (pid) tg.push({ id: pid, v: b.score2 });
+  const max = +s.max, todo = [];
+  for (const t of tg) {
+    const rs = await env.DB.prepare('SELECT revealed FROM results WHERE round_id=? AND contestant_id=?').bind(rd.id, t.id).first();
+    if (rs && rs.revealed) return J({ error: 'เปิดคะแนนแล้ว แก้ไขไม่ได้' }, 409);
+    const had = await env.DB.prepare('SELECT 1 x FROM scores WHERE round_id=? AND contestant_id=? AND judge_id=?').bind(rd.id, t.id, me.jid).first();
+    if (had) continue; // ส่งไปแล้ว (เช่นแอดมินปลดล็อกแค่คนเดียว) ข้ามได้
+    const v = r2(Number(t.v));
+    if (t.v === '' || t.v == null || !Number.isFinite(v) || v < 0 || v > max) return J({ error: `คะแนนต้องอยู่ระหว่าง 0 ถึง ${max}` + (pid ? ' (ใส่ให้ครบทั้ง 2 คน)' : '') }, 400);
+    todo.push({ id: t.id, v });
+  }
+  if (!todo.length) return J({ error: 'ส่งคะแนนไปแล้ว ล็อกแล้ว แก้ไขเองไม่ได้ ถ้าต้องแก้ให้แจ้งผู้ดูแล' }, 409);
+  const rr = await env.DB.batch(todo.map(t => env.DB.prepare('INSERT INTO scores(round_id,contestant_id,judge_id,score) VALUES(?,?,?,?) ON CONFLICT(round_id,contestant_id,judge_id) DO NOTHING').bind(rd.id, t.id, me.jid, t.v)));
+  if (rr.some(r => r.meta.changes !== 1)) return J({ error: 'ส่งคะแนนไปแล้ว ล็อกแล้ว แก้ไขเองไม่ได้ ถ้าต้องแก้ให้แจ้งผู้ดูแล' }, 409);
   let nm = false; try { nm = !!((JSON.parse(s.qcfg) || {})[rd.id] || {}).nm; } catch (e) {} // รอบแสดงแค่การ์ดชื่อ: เปิดคะแนนอัตโนมัติเมื่อกรรมการครบ (เข้าตารางสรุปปกติ แต่ไม่ขึ้นแถบบนจอ)
   if (s.auto === '1' || nm) {
-    const { t, n } = await needScored(env, pg, rd.id, c.id, s);
-    if (t > 0 && n >= t) { await setReveal(env, rd.id, c.id, 1); if (!nm) await armAH(env, pg); }
+    let all = true; for (const t of tg) { const { t: tt, n } = await needScored(env, pg, rd.id, t.id, s); if (!(tt > 0 && n >= tt)) all = false; }
+    if (all) { for (const t of tg) await setReveal(env, rd.id, t.id, 1); if (!nm) await armAH(env, pg); } // แบทเทิล: เปิดพร้อมกันทั้งคู่เมื่อกรรมการครบทั้ง 2 คน
   }
   await bump(env, pg);
-  return J({ ok: true, score: v });
+  return J({ ok: true, score: todo.length ? todo[0].v : null });
 }
 
 // กรรมการติ๊กเลือกคน (รอบที่เปิดโหมดติ๊กเลือกคน): ส่งได้ครั้งเดียว ล็อกเหมือนคะแนน แก้ต้องให้แอดมินปลดล็อก
@@ -514,12 +532,21 @@ async function adminAction(env, a, b, pg, role, me) {
       }
       const l = await orderedIds(env, pg, rd.id, s);
       if (!l.length) break;
-      const i = l.indexOf(+s.cur);
+      const i = l.indexOf(+s.cur), pr = rd ? partnerOf(s, rd.id, +s.cur, new Set(l)) : 0; // แบทเทิล: ถัดไป/ก่อนหน้า = ข้ามทีละคู่ (ไม่หยุดที่คนที่เป็นคู่กัน)
+      if (pr) {
+        const lead = x => { const q = partnerOf(s, rd.id, x, new Set(l)); return q && l.indexOf(q) < l.indexOf(x) ? q : x; };
+        let tgt = +s.cur;
+        if (b.dir === 'prev') { let k = i - 1; while (k >= 0 && l[k] === pr) k--; tgt = k >= 0 ? lead(l[k]) : lead(l[0]); }
+        else { let k = i + 1; while (k < l.length && l[k] === pr) k++; tgt = k < l.length ? l[k] : (l.indexOf(pr) > i ? pr : +s.cur); if (k >= l.length) tgt = +s.cur; }
+        await setS(env, pg, 'cur', tgt); break;
+      }
       await setS(env, pg, 'cur', b.dir === 'prev' ? l[Math.max(0, i < 0 ? 0 : i - 1)] : l[Math.min(l.length - 1, i + 1)]); break;
     }
     case 'reveal': {
       if (!(await own(env, 'contestants', id, pg))) return bad('ไม่พบผู้เข้าประกวด');
-      await setReveal(env, rd.id, id, b.on); break;
+      await setReveal(env, rd.id, id, b.on);
+      { const pid = rd ? partnerOf(s, rd.id, id, new Set(await activeIds(env, pg, rd.id))) : 0; if (pid) await setReveal(env, rd.id, pid, b.on); } // แบทเทิล: เปิด/ปิดคะแนนพร้อมกันทั้งคู่
+      break;
     }
     case 'out': {
       if (!(await own(env, 'contestants', id, pg))) return bad('ไม่พบผู้เข้าประกวด');
@@ -576,6 +603,18 @@ async function adminAction(env, a, b, pg, role, me) {
       let q = {}; try { q = JSON.parse(s.qcfg) || {}; } catch (e) {}
       q[id] = { ...(q[id] || {}), ob: b.ob === 'n' ? 'n' : 'a' };
       await setS(env, pg, 'qcfg', JSON.stringify(q)); break;
+    }
+    case 'bdraw': { // รอบแบทเทิล: สุ่มจับคู่ผู้เข้าประกวดที่ยังอยู่ในรอบ แล้วล็อกคู่ไว้ทันที (สุ่มใหม่ไม่ได้จนกว่าจะกดปลดล็อก) · เลขคี่ = เหลือ 1 คนให้คะแนนเดี่ยวปกติ
+      if (!(await ownRound(env, id, pg))) return bad('ไม่พบรอบ');
+      const bt = jparse(s.bat, {}); if ((bt[id] || {}).pairs && bt[id].pairs.length) return bad('รอบนี้สุ่มคู่และล็อกไว้แล้ว ถ้าจะสุ่มใหม่ให้กดปลดล็อกก่อน');
+      const ids = (await activeIds(env, pg, id)).slice(); if (ids.length < 2) return bad('ต้องมีผู้เข้าประกวดในรอบอย่างน้อย 2 คน');
+      for (let i = ids.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [ids[i], ids[k]] = [ids[k], ids[i]]; }
+      const pairs = []; for (let i = 0; i + 1 < ids.length; i += 2) pairs.push([ids[i], ids[i + 1]]);
+      bt[id] = { pairs, ts: Date.now() }; await setS(env, pg, 'bat', JSON.stringify(bt)); await setS(env, pg, 'cur', pairs[0][0]); break;
+    }
+    case 'bclear': { // ปลดล็อกคู่ของรอบ (ลบคู่ทั้งหมด) · คะแนนที่ให้ไปแล้วไม่หาย
+      if (!(await ownRound(env, id, pg))) return bad('ไม่พบรอบ');
+      const bt = jparse(s.bat, {}); delete bt[id]; await setS(env, pg, 'bat', JSON.stringify(bt)); break;
     }
     case 'gset': { // ตั้งค่าคัดผู้เข้ารอบรายทวีปของรอบนี้: gm = '' (ปิด · คัดตามคะแนนรวมเหมือนเดิม) / all (ประกาศรวมทุกทวีป) / grp (ประกาศทีละทวีป) / one (ประกาศทีละประเทศ เรียงตามทวีป) · gn = จำนวนผู้เข้ารอบต่อทวีป · go = ลำดับทวีป
       if (!(await ownRound(env, id, pg))) return bad('ไม่พบรอบ');
@@ -905,7 +944,7 @@ async function deletePageant(env, id) {
 // คัดลอกข้อมูลจากเวทีเดิมไปเวทีใหม่ตามที่ติ๊ก: settings=การตั้งค่าไลฟ์/คะแนน colors=สี logo=โลโก้ contestants=ผู้เข้าประกวด(+รูป) judges=กรรมการ(+รหัส+รูป) rounds=ทำที่ผู้เรียกแล้ว
 // ไม่คัดลอก: คะแนน ผลการเปิดคะแนน/ตกรอบ ประวัติ CO-ADMIN และสถานะหน้าจอขณะนั้น (รอบที่ใช้ คนปัจจุบัน ซ่อนจอ โหมด)
 async function copyParts(env, from, to, parts) {
-  const db = env.DB, now = Date.now(), RUNTIME = new Set(['round', 'cur', 'hide', 'mode', 'rank', 'ahAt', 'qcfg', 'curAt', 'vx', 'qv', 'ord', 'cgrp', 'annG', 'annSt']), COL = new Set(['c1', 'c2', 'c3']);
+  const db = env.DB, now = Date.now(), RUNTIME = new Set(['round', 'cur', 'hide', 'mode', 'rank', 'ahAt', 'qcfg', 'curAt', 'vx', 'qv', 'ord', 'cgrp', 'bat', 'annG', 'annSt']), COL = new Set(['c1', 'c2', 'c3']);
   const st = (await db.prepare('SELECT key,value FROM settings WHERE pg=?').bind(from).all()).results.filter(x => !RUNTIME.has(x.key) && (COL.has(x.key) ? parts.colors : x.key === 'showLogo' ? parts.logo : parts.settings));
   for (let i = 0; i < st.length; i += 40) await db.batch(st.slice(i, i + 40).map(x => db.prepare('INSERT INTO settings(pg,key,value) VALUES(?,?,?) ON CONFLICT(pg,key) DO UPDATE SET value=excluded.value').bind(to, x.key, x.value)));
   if (parts.settings && parts.rounds) { // ค่าคัดผู้เข้ารอบผูกกับรหัสรอบ: รอบใหม่ได้รหัสใหม่ จึงจับคู่ตามลำดับรอบแล้วแปลงรหัสให้
@@ -1056,6 +1095,10 @@ export default {
           const mine = c && rd ? await env.DB.prepare('SELECT score FROM scores WHERE round_id=? AND contestant_id=? AND judge_id=?').bind(rd.id, c.id, me.jid).first() : null;
           const hasImg = c ? await env.DB.prepare("SELECT updated FROM images WHERE kind='contestant' AND id=?").bind(c.id).first() : null;
           const ok = c && rd && !(await elimBefore(env, me.pg, rd.id, c.id));
+          const pid = ok ? partnerOf(s, rd.id, c.id, new Set(await activeIds(env, me.pg, rd.id))) : 0, pc = pid ? await own(env, 'contestants', pid, me.pg) : null;
+          const rs2 = pc ? await env.DB.prepare('SELECT revealed FROM results WHERE round_id=? AND contestant_id=?').bind(rd.id, pc.id).first() : null;
+          const mine2 = pc ? await env.DB.prepare('SELECT score FROM scores WHERE round_id=? AND contestant_id=? AND judge_id=?').bind(rd.id, pc.id, me.jid).first() : null;
+          const hasImg2 = pc ? await env.DB.prepare("SELECT updated FROM images WHERE kind='contestant' AND id=?").bind(pc.id).first() : null;
           // ตอนจอไลฟ์กำลังโชว์ตารางคะแนนรวม ส่งข้อมูลชุดเดียวกันให้จอกรรมการด้วย (เฉพาะคะแนนที่เปิดแล้ว เหมือนจอสาธารณะ)
           let ranking = null;
           if (s.mode === 'ranking') { const sn = await snapshot(env, me.pg); ranking = sn ? buildDisplay(sn).sum : null; }
@@ -1066,7 +1109,7 @@ export default {
               mine: (await env.DB.prepare('SELECT contestant_id FROM picks WHERE round_id=? AND judge_id=?').bind(rd.id, me.jid).all()).results.map(x => x.contestant_id),
               done: !!(await env.DB.prepare('SELECT 1 x FROM pick_done WHERE round_id=? AND judge_id=?').bind(rd.id, me.jid).first()) }; } }
           return J({ pick, ranking, name: me.name, pgName: me.pgName, max: +s.max, round: rd ? UP(rd.name) : '', rev: (await env.DB.prepare('SELECT rev FROM pageants WHERE id=?').bind(me.pg).first()).rev,
-            current: ok ? { id: c.id, no: c.no, name: UP(c.name), country: UP(c.country), img: hasImg ? `/api/img/contestant/${c.id}?v=${hasImg.updated}` : null, revealed: !!(rs && rs.revealed) } : null, mine: mine ? mine.score : null, skip: !!rd && (nojOf(s)[rd.id] || []).map(Number).includes(me.jid), closed: !!rd && (() => { try { return !!(((JSON.parse(s.qcfg) || {})[rd.id]) || {}).jc; } catch (e) { return false; } })() });
+            current: ok ? { id: c.id, no: c.no, name: UP(c.name), country: UP(c.country), img: hasImg ? `/api/img/contestant/${c.id}?v=${hasImg.updated}` : null, revealed: !!(rs && rs.revealed) } : null, partner: pc ? { id: pc.id, no: pc.no, name: UP(pc.name), country: UP(pc.country), img: hasImg2 ? `/api/img/contestant/${pc.id}?v=${hasImg2.updated}` : null, revealed: !!(rs2 && rs2.revealed) } : null, mine2: mine2 ? mine2.score : null, mine: mine ? mine.score : null, skip: !!rd && (nojOf(s)[rd.id] || []).map(Number).includes(me.jid), closed: !!rd && (() => { try { return !!(((JSON.parse(s.qcfg) || {})[rd.id]) || {}).jc; } catch (e) { return false; } })() });
         }
         if (p === 'score' && m === 'POST') return judgeSubmit(env, me, await req.json());
         if (p === 'pick' && m === 'POST') return judgePick(env, me, await req.json());
