@@ -153,6 +153,7 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 .btm .btb.l .us-row{justify-content:flex-end;padding:0 calc(145px + 26px) 0 0}
 .btm .btb.r .us-row{justify-content:flex-start;padding:0 0 0 calc(109px + 26px)}
 .btm .bt-cap{position:absolute;left:50%;top:0;height:100%;width:calc(725px * var(--k) * 423 / 507);margin-left:-145px;z-index:3}
+.btm .bt-cap{--capw:calc(725px * var(--k) * 423 / 507)}
 .btm .bt-cap .us-c0{left:0}
 .btm .bt-cap .us-fl{display:none}
 .btm .bt-cap .us-rv{animation:btCap .4s .42s ease-out both;position:relative;width:100%}
@@ -167,6 +168,7 @@ h2.fold{cursor:pointer;user-select:none;-webkit-user-select:none;position:sticky
 @keyframes btR{from{clip-path:inset(-60px 100% -60px 0)}to{clip-path:inset(-60px 0 -60px 0)}}
 @keyframes btCap{from{opacity:0}to{opacity:1}}
 @keyframes btN{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.btw.still .btb,.btw.still .us-rv{animation:none}.btw.still .us-c0,.btw.still .us-fx,.btw.still .us-sh{display:none}
 .btw .ncard.usa.btm.fo{animation:usFadeOut .6s ease-in both}
 /* รายชื่อผู้เข้ารอบทั้งทวีป */
 .rkp.gl h1{text-align:center;font-size:54px;margin:0 0 14px;letter-spacing:.06em;text-transform:uppercase}.glg{display:grid;gap:0 36px}.glr{min-height:68px}.glr .rtn{font-size:34px}.glr .rtn small{font-size:22px}.glr .rp{flex:none}
