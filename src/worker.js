@@ -8,7 +8,7 @@ const nm = (s, n = 100) => txt(s, n).toUpperCase();
 const UP = s => String(s ?? '').toUpperCase();
 const r2 = n => Math.round(n * 100) / 100;
 const BUILD = 'v80'; // เลขเวอร์ชัน: จอไลฟ์เทียบกับของตัวเอง ถ้าไม่ตรง (มีการอัปเดตระบบ) จะรีโหลดหน้าเอง
-const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', ns: 'classic', bs: 'classic', nsPal: 'usa', nsCol: '', nsPos: 'l', preImg: '1', avgOnly: '0', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', winSkip1: '1', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', cgrp: '{}', bat: '{}', lnk: '{}', lkst: '0', sumG: '0', annG: '', annSt: '[]', ord: '{}', vx: '{}', qv: '{}', annPre: '{}' };
+const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', ns: 'classic', bs: 'classic', nsPal: 'usa', nsCol: '', nsPos: 'l', preImg: '1', avgOnly: '0', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', winSkip1: '1', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', cgrp: '{}', bat: '{}', lnk: '{}', lkst: '0', rord: '[]', sumG: '0', annG: '', annSt: '[]', ord: '{}', vx: '{}', qv: '{}', annPre: '{}' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 // ---------- CO-ADMIN: รหัสผู้ช่วยแอดมินของแต่ละเวที ติ๊กสิทธิ์ได้ (edit=แก้ไขข้อมูล/ตั้งค่า, scores=แก้คะแนน, advance=จัดการผู้เข้ารอบ, screen=สั่งขึ้นจอ) ----------
@@ -53,7 +53,7 @@ const cleanPerms = o => { const r = {}; PKEYS.forEach(k => (r[k] = !!(o && o[k])
 const PERM = {
   addc: 'edit', addcs: 'edit', editc: 'edit', editcs: 'edit', delc: 'edit', delmany: 'edit', addj: 'edit', editj: 'edit', jcode: 'edit', delj: 'edit', rdadd: 'edit', rdren: 'edit', rddel: 'edit', intotal: 'edit', rjskip: 'edit', img: 'edit',
   setscores: 'scores', clearscores: 'scores', savevotes: 'scores', pkclear: 'scores', pkset: 'advance',
-  out: 'advance', outmany: 'advance', rd: 'advance', qualify: 'advance', qundo: 'advance', qset: 'advance', qord: 'advance', gset: 'advance', lnkset: 'advance', lkst: 'screen', bdraw: 'advance', bclear: 'advance',
+  out: 'advance', outmany: 'advance', rd: 'advance', qualify: 'advance', qundo: 'advance', qset: 'advance', qord: 'advance', gset: 'advance', lnkset: 'advance', rdmove: 'edit', lkst: 'screen', bdraw: 'advance', bclear: 'advance',
   vnew: 'edit', vput: 'edit', vedit: 'edit', vmove: 'edit', vdel: 'edit', vset: 'edit', vopen: 'screen', vplay: 'screen', vstop: 'screen', vclose: 'screen', iopen: 'screen', inext: 'screen', iprev: 'screen', iclose: 'screen',
   cur: 'screen', annwin: 'screen', step: 'screen', reveal: 'screen', revmany: 'screen', annstart: 'screen', annstop: 'screen', jopen: 'screen',
   coadd: 'admin', coedit: 'admin', cocode: 'admin', codel: 'admin',
@@ -108,7 +108,7 @@ async function snapshot(env, pgId, opt = {}) {
   const db = env.DB, P = await db.prepare('SELECT id,name,adm,rev FROM pageants WHERE id=?').bind(pgId).first();
   if (!P) return null;
   const s = await getS(env, pgId);
-  const rounds = (await db.prepare('SELECT id,name,in_total FROM rounds WHERE pg=? ORDER BY id').bind(pgId).all()).results;
+  const rounds = await rdList(env, pgId);
   const cs = (await db.prepare('SELECT id,no,name,country,votes FROM contestants WHERE pg=? ORDER BY no,id').bind(pgId).all()).results;
   const js = (await db.prepare('SELECT id,name,code FROM judges WHERE pg=? ORDER BY id').bind(pgId).all()).results;
   const sc = (await db.prepare('SELECT s.round_id,s.contestant_id,s.judge_id,s.score FROM scores s JOIN rounds r ON r.id=s.round_id WHERE r.pg=?').bind(pgId).all()).results;
@@ -181,8 +181,16 @@ const codeTaken = async (env, pg, code, exceptId, exceptCo) => {
   return !!(await env.DB.prepare('SELECT id FROM coadmins WHERE pg=? AND upper(code)=upper(?) AND id<>?').bind(pg, code, exceptCo || 0).first());
 };
 // ตกรอบในรอบก่อนหน้า (รอบเรียงตาม id) = ไม่อยู่ในรอบนี้
-const NOT_ELIM = 'NOT EXISTS (SELECT 1 FROM results e JOIN rounds er ON er.id=e.round_id WHERE e.contestant_id=c.id AND e.is_out=1 AND er.pg=c.pg AND er.id<?)';
-const elimBefore = async (env, pg, rid, cid) => !!(await env.DB.prepare('SELECT 1 x FROM results e JOIN rounds er ON er.id=e.round_id WHERE e.contestant_id=? AND e.is_out=1 AND er.pg=? AND er.id<? LIMIT 1').bind(cid, pg, rid).first());
+// ลำดับรอบ: เรียงตาม settings.rord (เลื่อนขึ้น/ลงได้) รอบที่ไม่อยู่ในรายการ (สร้างใหม่) ต่อท้ายตามเลขรอบ
+async function rdList(env, pg) {
+  const rows = (await env.DB.prepare('SELECT * FROM rounds WHERE pg=? ORDER BY id').bind(pg).all()).results;
+  const rv = await env.DB.prepare("SELECT value FROM settings WHERE pg=? AND key='rord'").bind(pg).first(), o = jparse(rv ? rv.value : '[]', []);
+  const pos = new Map((Array.isArray(o) ? o : []).map((x, i) => [+x, i]));
+  return rows.map((r, i) => ({ r, k: pos.has(r.id) ? pos.get(r.id) : 1e9 + i })).sort((a, b) => a.k - b.k).map(x => x.r);
+}
+const idsBefore = async (env, pg, rid) => { const l = (await rdList(env, pg)).map(x => x.id), i = l.indexOf(+rid); return i < 0 ? [] : l.slice(0, i); };
+const nextRound = async (env, pg, rid) => { const l = await rdList(env, pg), i = l.findIndex(x => x.id === +rid); return i >= 0 && i + 1 < l.length ? l[i + 1] : null; };
+const elimBefore = async (env, pg, rid, cid) => { const b = await idsBefore(env, pg, rid); if (!b.length) return false; return !!(await env.DB.prepare(`SELECT 1 x FROM results WHERE contestant_id=? AND is_out=1 AND round_id IN (${b.map(() => '?').join(',')}) LIMIT 1`).bind(cid, ...b).first()); };
 const ownIds = async (env, pg, raw) => {
   const ids = [...new Set((Array.isArray(raw) ? raw : []).map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 500), ok = [];
   for (let i = 0; i < ids.length; i += 50) {
@@ -204,16 +212,16 @@ const orderedIds0 = async (env, pg, rid, s) => {
   const ids = await activeIds(env, pg, rid); s = s || await getS(env, pg);
   let q = {}, o = {}; try { q = JSON.parse(s.qcfg) || {}; } catch (e) {} try { o = JSON.parse(s.ord) || {}; } catch (e) {}
   const a = o[rid]; if ((q[rid] || {}).ob === 'n' || !Array.isArray(a) || !a.length) return ids;
-  const fr = await env.DB.prepare('SELECT id FROM rounds WHERE pg=? ORDER BY id LIMIT 1').bind(pg).first(); if (fr && fr.id === +rid) return ids; // รอบแรกของเวที ไม่มีรอบก่อนหน้า เรียงตามเลขที่เสมอ (กันลำดับประกาศเก่าที่ค้างอยู่ เช่นหลังลบรอบ/ทดลองประกาศ)
+  const fr = (await rdList(env, pg))[0]; if (fr && fr.id === +rid) return ids; // รอบแรกของเวที ไม่มีรอบก่อนหน้า เรียงตามเลขที่เสมอ (กันลำดับประกาศเก่าที่ค้างอยู่ เช่นหลังลบรอบ/ทดลองประกาศ)
   const pos = new Map(a.map((x, i) => [x, i]));
   return ids.map((x, i) => ({ x, k: pos.has(x) ? pos.get(x) : a.length, i })).sort((u, v) => u.k - v.k || u.i - v.i).map(u => u.x);
 };
 const firstContestant = async (env, pg, roundId) => { const l = await orderedIds(env, pg, roundId); return l.length ? l[0] : 0; };
 const curRound = async (env, pg, s) => {
   const r = s ? await ownRound(env, +s.round, pg) : null;
-  return r || (await env.DB.prepare('SELECT * FROM rounds WHERE pg=? ORDER BY id LIMIT 1').bind(pg).first());
+  return r || (await rdList(env, pg))[0] || null;
 };
-const activeIds = async (env, pg, rid) => (await env.DB.prepare('SELECT c.id FROM contestants c WHERE c.pg=? AND ' + NOT_ELIM + ' ORDER BY c.no,c.id').bind(pg, rid).all()).results.map(x => x.id);
+const activeIds = async (env, pg, rid) => { const b = await idsBefore(env, pg, rid), ne = b.length ? ` AND NOT EXISTS (SELECT 1 FROM results e WHERE e.contestant_id=c.id AND e.is_out=1 AND e.round_id IN (${b.map(() => '?').join(',')}))` : ''; return (await env.DB.prepare('SELECT c.id FROM contestants c WHERE c.pg=?' + ne + ' ORDER BY c.no,c.id').bind(pg, ...b).all()).results.map(x => x.id); };
 // ซ่อนจออัตโนมัติ: เมื่อคะแนนของ "คนสุดท้ายของรอบ" เปิดอยู่บนจอและตั้งเวลาค้างไว้ (holdSec > 0) พอคะแนนเฟดหายแล้วให้ตั้ง hide=1 เอง
 // ahAt = เวลาที่คะแนนคนสุดท้ายเริ่มโชว์ (0 = ไม่มีอะไรรอซ่อน) เซิร์ฟเวอร์เป็นคนเช็กตอนมีคนโพลล์ /api/rev จึงไม่ต้องเปิดหน้าแอดมินค้างไว้
 const ahSet = (env, pg, v) => setS(env, pg, 'ahAt', v);
@@ -252,7 +260,7 @@ async function annRestore(env, pg, s) {
 // ซ่อนจอ แล้วไปรอบถัดไป (คนแรกของรอบนั้น) จอยังซ่อนอยู่จนกว่าจะกด "แสดงจอ"
 async function goNextRound(env, pg, rd) {
   await setS(env, pg, 'hide', '1');
-  const nx = rd ? await env.DB.prepare('SELECT id FROM rounds WHERE pg=? AND id>? ORDER BY id LIMIT 1').bind(pg, rd.id).first() : null;
+  const nx = rd ? await nextRound(env, pg, rd.id) : null;
   if (nx) { await setS(env, pg, 'round', nx.id); await setS(env, pg, 'cur', await firstContestant(env, pg, nx.id)); }
 }
 // รอบที่ตั้ง "แสดงแค่การ์ดชื่อ": การ์ดคนสุดท้ายขึ้นแล้วเฟด + กรรมการส่งคะแนนคนสุดท้ายครบ → ซ่อนจอแล้วไปรอบถัดไปเอง
@@ -466,6 +474,11 @@ async function adminAction(env, a, b, pg, role, me) {
       const name = nm(b.name); if (!name) return bad('กรุณากรอกชื่อรอบ');
       await db.prepare('INSERT INTO rounds(pg,name) VALUES(?,?)').bind(pg, name).run(); break;
     }
+    case 'rdmove': { // เลื่อนลำดับรอบขึ้น/ลง (dir -1 = ขึ้น, 1 = ลง) · คะแนนและการตั้งค่าของรอบไม่หาย
+      const l = (await rdList(env, pg)).map(x => x.id), i = l.indexOf(id); if (i < 0) return bad('ไม่พบรอบ');
+      const j = i + (+b.dir < 0 ? -1 : 1); if (j < 0 || j >= l.length) break;
+      [l[i], l[j]] = [l[j], l[i]]; await setS(env, pg, 'rord', JSON.stringify(l)); break;
+    }
     case 'rdren': {
       if (!(await ownRound(env, id, pg))) return bad('ไม่พบรอบ');
       const name = nm(b.name); if (!name) return bad('กรุณากรอกชื่อรอบ');
@@ -479,7 +492,7 @@ async function adminAction(env, a, b, pg, role, me) {
       try { await ensureVtr(env); const keep = await db.prepare('SELECT id FROM rounds WHERE pg=? AND id<>? ORDER BY id LIMIT 1').bind(pg, id).first(); if (keep) await db.prepare('UPDATE vtr_items SET rid=? WHERE rid=? AND pg=?').bind(keep.id, id, pg).run(); await db.prepare('DELETE FROM vtr_blobs WHERE item IN (SELECT id FROM vtr_items WHERE rid=? AND pg=?)').bind(id, pg).run(); await db.prepare('DELETE FROM vtr_items WHERE rid=? AND pg=?').bind(id, pg).run(); } catch (e) {}
       await db.prepare('DELETE FROM rounds WHERE id=?').bind(id).run();
       if (+s.rank === id) await setS(env, pg, 'rank', 0);
-      if (rd && rd.id === id) { const f = await db.prepare('SELECT id FROM rounds WHERE pg=? ORDER BY id LIMIT 1').bind(pg).first(); await setS(env, pg, 'round', f.id); await setS(env, pg, 'cur', await firstContestant(env, pg, f.id)); }
+      if (rd && rd.id === id) { const f = (await rdList(env, pg))[0]; await setS(env, pg, 'round', f.id); await setS(env, pg, 'cur', await firstContestant(env, pg, f.id)); }
       break;
     }
     case 'rd': { // เริ่มรอบใหม่ แล้วกลับไปคนที่ 1 ของรอบนั้น
@@ -776,7 +789,7 @@ async function adminAction(env, a, b, pg, role, me) {
         } else if (pl && pl.pvId && !pl.need && !pl.all) { const k = ids.indexOf(pl.pvId); if (k > 0) { ids.splice(k, 1); ids.unshift(pl.pvId); } }
       } catch (e) {}
       // เก็บลำดับที่ประกาศไว้เป็นลำดับให้คะแนนของรอบถัดไป (รอบถัดไปจะเรียงตามนี้ ถ้าไม่ได้เลือก "ตามเลขที่")
-      const nx = await db.prepare('SELECT id FROM rounds WHERE pg=? AND id>? ORDER BY id LIMIT 1').bind(pg, rd.id).first();
+      const nx = await nextRound(env, pg, rd.id);
       if (nx && !gx) { // ประกาศรายทวีป: ลำดับให้คะแนนรอบถัดไปเรียงตามเลขที่/ตัวอักษรเหมือนเดิม (ไม่เอาลำดับประกาศไปใช้)
         let oo = {}; try { oo = JSON.parse(s.ord) || {}; } catch (e) {}
         const live = new Set((await db.prepare('SELECT id FROM rounds WHERE pg=?').bind(pg).all()).results.map(x => String(x.id))), on = {};
@@ -822,7 +835,7 @@ async function adminAction(env, a, b, pg, role, me) {
       if (st) {
         await db.prepare(`UPDATE results SET revealed=0, is_out=0 WHERE round_id IN (${RID})`).bind(pg).run();
         await setS(env, pg, 'ord', '{}'); await setS(env, pg, 'qv', '{}'); await setS(env, pg, 'ahAt', 0); // ลบลำดับประกาศเข้ารอบเก่า/จอรูปที่ค้างด้วย ไม่งั้นลำดับให้คะแนนรอบหลังซ้อมยังเพี้ยน
-        const r1 = await db.prepare('SELECT id FROM rounds WHERE pg=? ORDER BY id LIMIT 1').bind(pg).first();
+        const r1 = (await rdList(env, pg))[0];
         if (r1) { await setS(env, pg, 'round', r1.id); await setS(env, pg, 'cur', await firstContestant(env, pg, r1.id)); }
         await setS(env, pg, 'hide', '1'); await setS(env, pg, 'ann', '[]'); await setS(env, pg, 'annAt', 0); await setS(env, pg, 'annEnd', 0); await setS(env, pg, 'annI', -1); await setS(env, pg, 'undoQ', '{}');
       }
@@ -956,14 +969,14 @@ async function deletePageant(env, id) {
 // คัดลอกข้อมูลจากเวทีเดิมไปเวทีใหม่ตามที่ติ๊ก: settings=การตั้งค่าไลฟ์/คะแนน colors=สี logo=โลโก้ contestants=ผู้เข้าประกวด(+รูป) judges=กรรมการ(+รหัส+รูป) rounds=ทำที่ผู้เรียกแล้ว
 // ไม่คัดลอก: คะแนน ผลการเปิดคะแนน/ตกรอบ ประวัติ CO-ADMIN และสถานะหน้าจอขณะนั้น (รอบที่ใช้ คนปัจจุบัน ซ่อนจอ โหมด)
 async function copyParts(env, from, to, parts) {
-  const db = env.DB, now = Date.now(), RUNTIME = new Set(['round', 'cur', 'hide', 'mode', 'rank', 'ahAt', 'qcfg', 'curAt', 'vx', 'qv', 'ord', 'cgrp', 'bat', 'lnk', 'lkst', 'annG', 'annSt']), COL = new Set(['c1', 'c2', 'c3']);
+  const db = env.DB, now = Date.now(), RUNTIME = new Set(['round', 'cur', 'hide', 'mode', 'rank', 'ahAt', 'qcfg', 'curAt', 'vx', 'qv', 'ord', 'cgrp', 'bat', 'lnk', 'lkst', 'rord', 'annG', 'annSt']), COL = new Set(['c1', 'c2', 'c3']);
   const st = (await db.prepare('SELECT key,value FROM settings WHERE pg=?').bind(from).all()).results.filter(x => !RUNTIME.has(x.key) && (COL.has(x.key) ? parts.colors : x.key === 'showLogo' ? parts.logo : parts.settings));
   for (let i = 0; i < st.length; i += 40) await db.batch(st.slice(i, i + 40).map(x => db.prepare('INSERT INTO settings(pg,key,value) VALUES(?,?,?) ON CONFLICT(pg,key) DO UPDATE SET value=excluded.value').bind(to, x.key, x.value)));
   if (parts.settings && parts.rounds) { // ค่าคัดผู้เข้ารอบผูกกับรหัสรอบ: รอบใหม่ได้รหัสใหม่ จึงจับคู่ตามลำดับรอบแล้วแปลงรหัสให้
     const q = await db.prepare("SELECT value FROM settings WHERE pg=? AND key='qcfg'").bind(from).first();
     if (q) {
       let o = {}; try { o = JSON.parse(q.value) || {}; } catch (e) {}
-      const fr = (await db.prepare('SELECT id FROM rounds WHERE pg=? ORDER BY id').bind(from).all()).results, tr = (await db.prepare('SELECT id FROM rounds WHERE pg=? ORDER BY id').bind(to).all()).results, m = {};
+      const fr = await rdList(env, from), tr = await rdList(env, to), m = {};
       fr.forEach((x, i) => { if (tr[i] && o[x.id]) m[tr[i].id] = o[x.id]; });
       if (Object.keys(m).length) await setS(env, to, 'qcfg', JSON.stringify(m));
     }
@@ -998,7 +1011,7 @@ async function superAction(env, a, b) {
     try {
       let rounds = 0;
       if (from && parts.rounds) {
-        const rs = (await db.prepare('SELECT name,in_total FROM rounds WHERE pg=? ORDER BY id').bind(from).all()).results;
+        const rs = await rdList(env, from);
         if (rs.length) { await db.batch(rs.map(x => db.prepare('INSERT INTO rounds(pg,name,in_total) VALUES(?,?,?)').bind(pid, x.name, x.in_total))); rounds = rs.length; }
       }
       if (!rounds) await db.prepare("INSERT INTO rounds(pg,name) VALUES(?,'รอบที่ 1')").bind(pid).run();
