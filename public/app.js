@@ -1,5 +1,5 @@
-import { actJ, fmtn, fmt3, key, gs, gr, inR, vscoreG, vsRound, calc, colsCfg, sumData, buildDisplay, qcfgOf, qualPlan, vxCfg, grpOf } from './core.js';
-import { qScreen } from './vtr.js';
+import { actJ, fmtn, fmt3, key, gs, gr, inR, vscoreG, vsRound, calc, colsCfg, sumData, buildDisplay, qcfgOf, qualPlan, vxCfg, grpOf } from './core.js?v=94';
+import { qScreen } from './vtr.js?v=94';
 const BUILD = 'v80'; // ต้องตรงกับ BUILD ใน worker.js: จอไลฟ์ที่เปิดค้างไว้ก่อนอัปเดตจะรีโหลดตัวเองให้ใช้โค้ดใหม่
 
 const $ = s => document.querySelector(s), app = $('#app');
@@ -9,7 +9,8 @@ const th = (u, t) => `<span class="th">${ph(u, t)}</span>`;
 function fit() { document.querySelectorAll('.sw').forEach(w => { const c = w.querySelector('.cv'); if (c) c.style.transform = `scale(${w.clientWidth / 1920})`; }); }
 
 /* ---------- จอไลฟ์ ---------- */
-const topbar = (t, back) => `<div class="top noprint"><div><b>${t}</b></div><div class="row">${back ? '<button data-a="back">← ผู้ดูแลหลัก</button>' : ''}<button data-a="logout">ออกจากระบบ</button></div></div>`;
+const APP_V = 'v94';
+const topbar = (t, back) => `<div class="top noprint"><div><b>${t}</b> <span class="mu" style="font-size:.7rem">${APP_V}</span></div><div class="row">${back ? '<button data-a="back">← ผู้ดูแลหลัก</button>' : ''}<button data-a="logout">ออกจากระบบ</button></div></div>`;
 // ลำดับผู้เข้าประกวดของรอบนี้ (เหมือนฝั่งเซิร์ฟเวอร์ตอนกดถัดไป): ตัดคนที่ตกรอบแล้ว → เรียงตามเลขที่ → ถ้ามีลำดับประกาศจากรอบก่อนก็เรียงตามนั้น (รอบแรกเรียงตามเลขที่เสมอ)
 function nextV(p) {
   if (p.annOn || p.mode === 'ranking') return '';
