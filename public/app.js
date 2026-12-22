@@ -21,18 +21,23 @@ function nextV(p) {
   const who = nx ? `<b>${esc(nx.country || nx.name)}</b>${nx.country ? ` · ${esc(nx.name)}` : ''} <span class="mu">(หมายเลข ${esc(nx.no)})</span>` : '<b>— ไม่มีแล้ว (คนสุดท้ายของรอบนี้)</b>';
   return `<div style="margin:8px 0;padding:8px 10px;border:1px solid var(--bd);border-radius:10px"><span class="mu">${i < 0 ? 'ยังไม่ได้เลือกใคร · กดถัดไปจะขึ้น' : `ลำดับที่ ${i + 1}/${l.length} · คนถัดไป`}:</span> ${who}</div>`;
 }
+function lkV(p) {
+  const r2 = (p.lnk || {})[p.round], rd2 = r2 && p.rounds.find(x => x.id === r2), c = p.cur && p.C.find(x => x.id === p.cur); if (!rd2 || !c || p.annOn || p.mode === 'ranking') return '';
+  const rb = gr(p, r2, c.id), n2 = p.J.filter(j => gs(p, r2, c.id, j.id) != null).length;
+  return `<div data-need="screen" style="margin:8px 0;padding:8px 10px;border:1px solid var(--gold);border-radius:10px"><b>🔗 รอบรวม · รอบที่ 2: ${esc(rd2.name)}</b> <span class="mu">กรรมการส่งรอบ 2 แล้ว ${n2}/${p.J.length}</span><div class="row" style="margin-top:6px"><button data-a="lkst" data-v="${p.lkst ? 0 : 1}" class="${p.lkst ? 'p' : ''}">${p.lkst ? '✓ เปิดให้คะแนนรอบ 2 อยู่ (กดปิด)' : 'เปิดให้กรรมการให้คะแนนรอบ 2'}</button><button data-a="lkrev" data-id="${c.id}" class="${rb.rev ? '' : 'p'}">${rb.rev ? 'ซ่อนคะแนนรอบ 2' : 'เปิดคะแนนรอบ 2'}</button></div><div class="mu" style="margin-top:4px">อัตโนมัติ: กรรมการส่งครบรอบ 1 → เปิดคะแนนรอบ 1 และเปิดให้คะแนนรอบ 2 เอง · ส่งครบรอบ 2 → เปิดคะแนนรอบ 2 เอง (ปุ่มข้างบนไว้แก้ด้วยมือ)</div></div>`;
+}
 function liveV(p) {
   const c = p.C.find(x => x.id === p.cur), rs = c ? gr(p, p.round, c.id) : null;
   const st = p.hide ? 'ซ่อนแถบคะแนนอยู่ (ชื่อรอบและโลโก้ที่เปิดไว้ยังแสดง)' : !c || !inR(p, p.round, c) ? 'แสดงเฉพาะชื่อรอบ (ยังไม่ได้เลือกผู้เข้าประกวด)' : qcfgOf(p, p.round).nm ? ({name: 'แถบรูปและชื่อของ ' + c.name, card: 'การ์ดชื่อของ ' + c.name + ' (เฟดหายเองตามเวลา)'}[p.pre] || 'จอว่างเปล่า') + ' (รอบนี้ไม่แสดงคะแนนบนจอ)' : rs.rev ? 'กำลังแสดงคะแนนของ ' + c.name : ({name: 'แสดงเฉพาะชื่อ รอเปิดคะแนน', dash: 'แสดงช่องคะแนนเป็นขีด รอเปิดคะแนน', none: 'จอว่างเปล่า รอเปิดคะแนน', card: 'การ์ดชื่อ (เฟดหายเองแล้วจอว่าง) รอเปิดคะแนน'})[p.pre || 'dash'];
   return `<p class="mu" style="margin:8px 0">สถานะจอตอนนี้: <b>${esc(st)}</b><br>ชื่อรอบที่มุมซ้ายบนและโลโก้ (ถ้าเปิดไว้) แสดงตลอด ตอนยังไม่เลือกผู้เข้าประกวดหรือกดซ่อน จะไม่มีแถบหรือข้อความอื่นใดบนจอ ถ้าไม่ต้องการชื่อรอบ ปิดได้ที่แท็บจัดการ</p>
-  ${nextV(p)}<div class="row"><button data-a="hide" class="${p.hide ? 'p' : ''}">${p.hide ? 'แสดงจอ' : 'ซ่อนจอทั้งหมด'}</button><button data-a="revcur" ${c ? '' : 'disabled'}>${rs && rs.rev ? 'ซ่อนคะแนนคนนี้' : 'เปิดคะแนนคนนี้'}</button><button data-a="prev">← คนก่อนหน้า</button><button data-a="next">คนถัดไป →</button></div>`;
+  ${lkV(p)}${nextV(p)}<div class="row"><button data-a="hide" class="${p.hide ? 'p' : ''}">${p.hide ? 'แสดงจอ' : 'ซ่อนจอทั้งหมด'}</button><button data-a="revcur" ${c ? '' : 'disabled'}>${rs && rs.rev ? 'ซ่อนคะแนนคนนี้' : 'เปิดคะแนนคนนี้'}</button><button data-a="prev">← คนก่อนหน้า</button><button data-a="next">คนถัดไป →</button></div>`;
 }
 function controlV(p) {
   const c = p.C.find(x => x.id === p.cur), rs = c ? gr(p, p.round, c.id) : null, rd = p.rounds.find(x => x.id === p.round) || {name: ''};
   const sub = c ? p.J.filter(j => gs(p, p.round, c.id, j.id) != null).length : 0;
   const B = (a, v, t, on) => `<button data-a="${a}" data-v="${v}" class="${on ? 'p' : ''}">${t}</button>`;
   return dHTMLp(p) + `<div class="box" style="margin-top:10px;text-align:center">${c ? `<div class="jph"${c.img ? '' : ` style="font-size:${String(c.no ?? '').trim().length > 3 ? 1.5 : String(c.no ?? '').trim().length > 2 ? 2.2 : 3}rem"`}>${c.img ? ph(c.img, c.no) : esc(String(c.no ?? '').trim())}</div><div style="font-size:1.5rem;font-weight:700">${esc(c.country || c.name)}</div>${c.country ? `<div>${esc(c.name)}</div>` : ''}<div class="mu">หมายเลข ${esc(c.no)} · ${esc(rd.name)} · กรรมการส่งแล้ว ${sub}/${p.J.length}</div><div class="mu">${p.J.map(j => (gs(p, p.round, c.id, j.id) != null ? '✓' : '✗') + esc(j.name)).join(' ')}</div>` : '<div class="mu">ยังไม่ได้เลือกผู้เข้าประกวด</div>'}</div>
-  ${nextV(p)}<div class="ctl"><button class="big ${rs && !rs.rev ? 'p' : ''}" data-a="revcur" ${c ? '' : 'disabled'}>${rs && rs.rev ? 'ซ่อนคะแนน' : 'เปิดคะแนน'}</button><button class="big ${p.hide ? 'p' : ''}" data-a="hide">${p.hide ? 'แสดงจอ' : 'ซ่อนจอทั้งหมด'}</button><button class="big" data-a="prev">← ก่อนหน้า</button><button class="big" data-a="next">ถัดไป →</button></div>
+  ${lkV(p)}${nextV(p)}<div class="ctl"><button class="big ${rs && !rs.rev ? 'p' : ''}" data-a="revcur" ${c ? '' : 'disabled'}>${rs && rs.rev ? 'ซ่อนคะแนน' : 'เปิดคะแนน'}</button><button class="big ${p.hide ? 'p' : ''}" data-a="hide">${p.hide ? 'แสดงจอ' : 'ซ่อนจอทั้งหมด'}</button><button class="big" data-a="prev">← ก่อนหน้า</button><button class="big" data-a="next">ถัดไป →</button></div>
   <div class="row" data-need="screen" style="margin-top:10px;align-items:center"><span class="mu">กรรมการลงคะแนน (${esc(rd.name)}):</span>${B('jopen', '1', 'เปิดรับ', !qcfgOf(p, p.round).jc)}${B('jopen', '0', 'ปิดรับ', qcfgOf(p, p.round).jc)}</div>
   <div class="row" style="margin-top:10px">${B('mode', 'current', 'แสดงผู้เข้าประกวด', p.mode === 'current')}${B('mode', 'ranking', 'แสดงอันดับ', p.mode === 'ranking')}</div>
   ${p.mode === 'ranking' ? `<div class="row" style="margin-top:8px">${B('rank', 0, 'สรุปคะแนน', p.rank === 0)}${p.rounds.map(x => B('rank', x.id, esc(x.name), p.rank === x.id)).join('')}</div>` : ''}
@@ -66,8 +71,8 @@ const COP = [
 ];
 const NEED = {
   edit: 'annLbls addcs addj editc editj jcode jdel del rdadd rdren rddel logoup logoclr preset aadd adel aph aphx img imgdel edall edsave edcancel edph edphx max jw sumPer sumSec sumScale introSec holdSec barScale cardScale annScale agg vm vmode pre big ns nsPal nsPos nsCol nsColReset lang',
-  screen: 'hide toggle mode rank cur next prev rev revcur ann jopen',
-  advance: 'out rd qset gset bdraw bclear qord qsave qreset qreload qundo pkset',
+  screen: 'hide toggle mode rank cur next prev rev revcur lkst lkrev ann jopen',
+  advance: 'out rd qset gset lnkset bdraw bclear qord qsave qreset qreload qundo pkset',
   scores: 'edsc savesc clrsc savevotes pkclear'
 };
 const NEEDOF = {}; Object.entries(NEED).forEach(([k, s]) => s.split(' ').forEach(x => { NEEDOF[x] = k; }));
@@ -235,6 +240,10 @@ async function vtrUpload(files, cid = 0) {
 }
 const GM = {'': 'ไม่ใช้ (คัดตามคะแนนรวมเหมือนเดิม)', all: 'ประกาศรวมทุกทวีป (ต่อเนื่อง ไม่แยกทวีป)', grp: 'ประกาศทีละทวีป (ขึ้นรายชื่อทั้งทวีปพร้อมกัน)', one: 'ประกาศทีละประเทศ เรียงตามทวีป (ใต้ชื่อโชว์ชื่อทวีป)'};
 /* รอบแบทเทิล: สุ่มจับคู่แล้วล็อกทันที · กรรมการให้คะแนน 2 คนในคู่พร้อมกัน · จอขึ้นการ์ดชื่อซ้าย-ขวา + ดาวกลาง */
+function lBox(p, x) {
+  const cur = (p.lnk || {})[x.id] || 0;
+  return `<div data-need="advance" style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><b>🔗 รอบรวม (ให้คะแนน 2 รอบต่อเนื่อง ผู้เข้าประกวดคนเดิม)</b><div class="mu" style="margin:4px 0">กรรมการให้คะแนนรอบนี้ก่อน ส่งครบแล้วระบบเปิดคะแนนและเปิดให้คะแนนรอบที่ 2 ให้เอง · จอขึ้นเลขเฉลี่ยทีละรอบ · ตารางและอันดับแยกรอบเหมือนเดิม</div><div class="row" style="align-items:center"><span class="mu">รอบที่ 2:</span><select data-lnk="${x.id}"><option value="0">ไม่ใช้รอบรวม</option>${p.rounds.filter(r => r.id !== x.id).map(r => `<option value="${r.id}" ${cur === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select><button data-a="lnkset" data-id="${x.id}">บันทึก</button></div></div>`;
+}
 function bBox(p, x) {
   const pr = (p.bat || {})[x.id] || [], nm = id => { const c = p.C.find(z => z.id === id); return c ? esc(c.country ? c.country + ' · ' + c.name : c.name) : '(ลบแล้ว)'; };
   return `<div data-need="advance" style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><b>⚔️ รอบแบทเทิล (ให้คะแนน 2 คนพร้อมกัน)</b>`
@@ -254,7 +263,7 @@ function gBox(p, x, c) {
 function qRoundCfg(p, x) {
   const c = qcfgOf(p, x.id), vc = vxCfg(p, x.id), am = vc.rv ? (vc.sh ? 2 : 1) : 0;
   const amBox = `<div data-need="edit" style="margin-top:6px"><div class="row" style="align-items:center"><span class="mu">รูปแบบประกาศเข้ารอบ</span><select data-am="${x.id}"><option value="0" ${am === 0 ? 'selected' : ''}>ประกาศแบบการ์ดชื่อ</option><option value="1" ${am === 1 ? 'selected' : ''}>ประกาศแบบสุ่มรูป (ไม่โชว์ตัว)</option><option value="2" ${am === 2 ? 'selected' : ''}>ประกาศแบบสุ่มรูปแล้วโชว์ตัว</option></select></div></div>`;
-  return amBox + gBox(p, x, c) + bBox(p, x) + `<div data-need="advance" style="margin-top:6px"><div class="row" style="align-items:center"><span class="mu">ผู้เข้ารอบ</span><input data-qn="${x.id}" type="number" min="0" max="1000" step="1" value="${c.n0 || ''}" placeholder="ว่าง = ไม่คัด" style="max-width:110px;flex:none"><span class="mu">คน</span><label style="margin:0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qp="${x.id}" ${c.pv ? 'checked' : ''} style="width:auto"> ที่นั่ง Popular Vote</label><button data-a="qset" data-id="${x.id}">บันทึก</button></div><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qm="${x.id}" ${c.nm ? 'checked' : ''} style="width:auto"> ไม่แสดงคะแนน</label><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qg="${x.id}" ${c.ge ? 'checked' : ''} style="width:auto"> จบกลุ่มที่รอบนี้ (รอบถัดไปไม่เอาคะแนนรอบนี้มารวม แม้ไม่ได้คัดคน)</label><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qj="${x.id}" ${c.jc ? 'checked' : ''} style="width:auto"> ปิดรับคะแนนกรรมการรอบนี้ (กรรมการลงไม่ได้ จนกว่าจะเปิดรับ)</label><div style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><label style="margin:0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-pkr="${x.id}" ${c.pk ? 'checked' : ''} style="width:auto"> โหมดติ๊กเลือกคน (กรรมการติ๊กเลือกคนที่ผ่าน แทนการกดคะแนน)</label><div class="row" style="margin-top:6px;align-items:center"><span class="mu">กรรมการเลือกได้</span><input data-pkn="${x.id}" type="number" min="0" max="1000" step="1" value="${c.pn || ''}" placeholder="ว่าง = ไม่จำกัด" style="max-width:110px;flex:none"><span class="mu">คน ต่อกรรมการ 1 ท่าน</span><button data-a="pkset" data-id="${x.id}">บันทึก</button></div><p class="mu" style="margin:6px 0 0">เปิดแล้ว กรรมการจะเห็นรายชื่อผู้เข้าประกวดที่เหลือในรอบนี้ทั้งหมดให้ติ๊ก (ไม่ต้องรอแอดมินเลือกคนขึ้นจอทีละคน) ส่งแล้วล็อก · การคัดผู้เข้ารอบจะเรียงตามจำนวนกรรมการที่เลือกคนนั้น</p></div>${p.rounds[0] && p.rounds[0].id !== x.id ? `<div style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><div class="mu" style="margin-bottom:6px">ลำดับให้คะแนนรอบนี้</div><div class="btns" style="margin:0"><button data-a="qord" data-id="${x.id}" data-v="n" class="${c.ob === 'n' ? 'p' : ''}">${c.ob === 'n' ? '● ' : '○ '}ให้คะแนนเรียงตามเลขที่</button><button data-a="qord" data-id="${x.id}" data-v="a" class="${c.ob !== 'n' ? 'p' : ''}">${c.ob !== 'n' ? '● ' : '○ '}ให้คะแนนเรียงลำดับเข้ารอบก่อนหน้า</button></div>${c.ob !== 'n' && !(p.ordR || []).includes(x.id) ? '<p class="mu" style="margin:6px 0 0">ยังไม่มีลำดับประกาศจากรอบก่อน → ตอนนี้เรียงตามเลขที่ไปก่อน</p>' : ''}</div>` : ''}<p class="mu" style="margin:2px 0 0">รอบที่ตั้งจำนวนผู้เข้ารอบจะจบกลุ่มเอง · รอบที่ไม่คัดคน (ทุกคนผ่าน) คะแนนจะรวมกับรอบถัดไปในตารางสรุป</p>${c.nm ? '<p class="mu" style="margin:2px 0 0">กรรมการให้คะแนนปกติและเข้าตารางสรุปปกติ · คนสุดท้ายเฟดแล้ว ถ้ากรรมการส่งครบ จะซ่อนจอแล้วไปรอบถัดไปเอง (ถ้าตั้งจำนวนผู้เข้ารอบไว้ จะรอประกาศเข้ารอบก่อน) · ต้องตั้ง "การ์ดชื่อ" (วินาที) มากกว่า 0</p>' : ''}</div>`;
+  return amBox + gBox(p, x, c) + bBox(p, x) + lBox(p, x) + `<div data-need="advance" style="margin-top:6px"><div class="row" style="align-items:center"><span class="mu">ผู้เข้ารอบ</span><input data-qn="${x.id}" type="number" min="0" max="1000" step="1" value="${c.n0 || ''}" placeholder="ว่าง = ไม่คัด" style="max-width:110px;flex:none"><span class="mu">คน</span><label style="margin:0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qp="${x.id}" ${c.pv ? 'checked' : ''} style="width:auto"> ที่นั่ง Popular Vote</label><button data-a="qset" data-id="${x.id}">บันทึก</button></div><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qm="${x.id}" ${c.nm ? 'checked' : ''} style="width:auto"> ไม่แสดงคะแนน</label><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qg="${x.id}" ${c.ge ? 'checked' : ''} style="width:auto"> จบกลุ่มที่รอบนี้ (รอบถัดไปไม่เอาคะแนนรอบนี้มารวม แม้ไม่ได้คัดคน)</label><label style="margin:6px 0 0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-qj="${x.id}" ${c.jc ? 'checked' : ''} style="width:auto"> ปิดรับคะแนนกรรมการรอบนี้ (กรรมการลงไม่ได้ จนกว่าจะเปิดรับ)</label><div style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><label style="margin:0;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" data-pkr="${x.id}" ${c.pk ? 'checked' : ''} style="width:auto"> โหมดติ๊กเลือกคน (กรรมการติ๊กเลือกคนที่ผ่าน แทนการกดคะแนน)</label><div class="row" style="margin-top:6px;align-items:center"><span class="mu">กรรมการเลือกได้</span><input data-pkn="${x.id}" type="number" min="0" max="1000" step="1" value="${c.pn || ''}" placeholder="ว่าง = ไม่จำกัด" style="max-width:110px;flex:none"><span class="mu">คน ต่อกรรมการ 1 ท่าน</span><button data-a="pkset" data-id="${x.id}">บันทึก</button></div><p class="mu" style="margin:6px 0 0">เปิดแล้ว กรรมการจะเห็นรายชื่อผู้เข้าประกวดที่เหลือในรอบนี้ทั้งหมดให้ติ๊ก (ไม่ต้องรอแอดมินเลือกคนขึ้นจอทีละคน) ส่งแล้วล็อก · การคัดผู้เข้ารอบจะเรียงตามจำนวนกรรมการที่เลือกคนนั้น</p></div>${p.rounds[0] && p.rounds[0].id !== x.id ? `<div style="margin:8px 0 0;padding:8px;border:1px solid var(--bd);border-radius:10px"><div class="mu" style="margin-bottom:6px">ลำดับให้คะแนนรอบนี้</div><div class="btns" style="margin:0"><button data-a="qord" data-id="${x.id}" data-v="n" class="${c.ob === 'n' ? 'p' : ''}">${c.ob === 'n' ? '● ' : '○ '}ให้คะแนนเรียงตามเลขที่</button><button data-a="qord" data-id="${x.id}" data-v="a" class="${c.ob !== 'n' ? 'p' : ''}">${c.ob !== 'n' ? '● ' : '○ '}ให้คะแนนเรียงลำดับเข้ารอบก่อนหน้า</button></div>${c.ob !== 'n' && !(p.ordR || []).includes(x.id) ? '<p class="mu" style="margin:6px 0 0">ยังไม่มีลำดับประกาศจากรอบก่อน → ตอนนี้เรียงตามเลขที่ไปก่อน</p>' : ''}</div>` : ''}<p class="mu" style="margin:2px 0 0">รอบที่ตั้งจำนวนผู้เข้ารอบจะจบกลุ่มเอง · รอบที่ไม่คัดคน (ทุกคนผ่าน) คะแนนจะรวมกับรอบถัดไปในตารางสรุป</p>${c.nm ? '<p class="mu" style="margin:2px 0 0">กรรมการให้คะแนนปกติและเข้าตารางสรุปปกติ · คนสุดท้ายเฟดแล้ว ถ้ากรรมการส่งครบ จะซ่อนจอแล้วไปรอบถัดไปเอง (ถ้าตั้งจำนวนผู้เข้ารอบไว้ จะรอประกาศเข้ารอบก่อน) · ต้องตั้ง "การ์ดชื่อ" (วินาที) มากกว่า 0</p>' : ''}</div>`;
 }
 function annBar(p) {
   return `<div class="noprint" style="margin:6px 0 10px;padding:8px;border:1px dashed var(--bd);border-radius:10px"><div class="row" style="align-items:center;margin-bottom:4px"><span class="mu">ขนาดการ์ดประกาศบนจอ (% · 100 = ปกติ)</span><input id="annScale" type="number" min="30" max="200" value="${p.annScale || 100}" style="max-width:90px;flex:none"><button data-a="annScale">บันทึก</button></div><div class="row noprint" style="align-items:center;margin:6px 0 2px"><span class="mu">ป้าย Winner (ว่าง = ค่าเริ่มต้น) · ป้ายรองชนะเลิศอันดับ 1–9 ล็อกไว้ ขึ้นแทนข้อความเล็กใต้เส้น (ชื่อใหญ่ → แทนชื่อประเทศ / ประเทศใหญ่ → แทนชื่อคน) รูปแบบบนจอตามตั้งค่า "ก่อนเปิดคะแนน จอแสดง" · กล่องประกาศไม่แสดงรูป</span></div><div class="row"><input id="lblW" placeholder="WINNER" value="${esc(p.lblW || '')}" maxlength="40"><button data-a="annLbls" style="flex:none">บันทึกป้าย Winner</button></div><div class="row" style="align-items:center;margin:6px 0 2px"><span class="mu">ประกาศผลกี่คน (1–10)</span><input id="winN" type="number" min="1" max="10" step="1" value="${p.winN || 3}" style="max-width:90px;flex:none"></div><label class="mu" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="winSkip1" ${p.winSkip1 === 0 ? '' : 'checked'}> ข้ามรองอันดับ 1 (ประกาศรองอันดับ 2 แล้วประกาศผู้ชนะเลย)</label><div class="btns" style="margin-top:6px"><button data-a="annwin">🏆 ประกาศผล (รอง → Winner)</button><button class="p" data-a="ann" data-v="start">▶ เริ่มประกาศเข้ารอบ</button><button data-a="ann" data-v="stop">หยุดประกาศ</button>${p.annOn ? `<button data-a="prev">◀ ก่อนหน้า</button><button class="p" data-a="next">ถัดไป ▶</button>` : ''}</div>${p.annOn ? `<div style="margin-top:8px"><b>ลำดับประกาศ</b><ol style="margin:4px 0 0;padding-left:22px">${(p.annIds || []).map((id, i) => { const c = p.C.find(x => x.id === id); return c ? `<li style="${i === p.annI ? 'color:var(--gold);font-weight:700' : i < p.annI ? 'opacity:.5' : ''}">${esc(c.country ? c.country + ' · ' + c.name : c.name)}${i === p.annI ? ' ◀ กำลังขึ้นจอ' : i === p.annI + 1 ? ' (คนถัดไป)' : ''}</li>` : ''; }).join('')}</ol></div><div class="mu" style="margin-top:6px">กำลังประกาศเข้ารอบ: ขึ้นการ์ดแล้ว ${Math.max(0, p.annI + 1)}/${p.annN} คน · กด "ถัดไป" เพื่อขึ้นการ์ดคนต่อไป (การ์ดค้างตามเวลา "การ์ดชื่อ" ที่ตั้งไว้ แล้วเฟดหายเอง) · พอการ์ดคนสุดท้ายเฟดหาย ระบบจะซ่อนจอแล้วไปรอบถัดไปให้เอง (หรือกดถัดไปหลังคนสุดท้ายเพื่อจบทันที)</div>` : ''}</div>`;
@@ -504,6 +513,14 @@ function sumVMHTML(s, L, z) {
   return `<div class="rkw" style="left:${(1920 - W) / 2}px;width:${W}px;transform:translateY(-50%) scale(${+k.toFixed(4)})"><div class="rkp" style="width:${W}px;--hs:${hs}px;--pw:${pw}px">${head}${body}</div></div>`;
 }
 /* รอบแบทเทิล: การ์ดชื่อสไตล์ดาว 2 ใบ ซ้าย-ขวา · ดาวของทั้งสองใบหันเข้าหากลางจอ (ใบซ้ายกลับด้าน) · เปิดคะแนนแล้วขึ้นคะแนนเฉลี่ยเหนือการ์ด */
+/* รอบรวม: ดาวตรงกลางเหมือนรอบแบทเทิล ไม่มีแถบ ขึ้นเลขเฉลี่ยของรอบนั้นเหนือดาว */
+function lkHTML(d, z) {
+  const k = Math.max(.3, (z || 100) / 100), cu = d.pal === 'custom' ? nsCols(d.col) : null;
+  const cap = '<div class="us-fx"><i class="us-fg"></i><img class="us-fs" src="/us-star.png" alt=""></div>' + (cu
+    ? '<div class="us-c0"><img class="us-ns" src="/us-star.png" alt=""><span class="us-nc"></span></div><div class="us-rv"><div class="us-capw"><img class="us-cap" src="/us-cap.png" alt=""><span class="us-ct"></span><span class="us-cb"></span></div></div>'
+    : '<div class="us-c0"><img class="us-ns" src="/us-star.png" alt=""></div><div class="us-rv"><img class="us-cap" src="/us-cap.png" alt=""></div>');
+  return `<div class="btw lkw" style="transform:scale(${k});transform-origin:50% 1010px"><div class="ncard usa btm" data-pal="${esc(d.pal || 'usa')}"${cu ? ` style="--s1:${cu[0]};--s2:${cu[1]};--b1:${cu[2]};--b2:${cu[3]};--ta:${cu[4]};--tb:${cu[5]};--tc:${cu[6]}"` : ''}><div class="bt-cap">${cap}</div><div class="bt-n c" data-n="${d.n}"><span class="us-t1">${fmt3(d.avg)}</span></div></div></div>`;
+}
 function btHTML(d, z) {
   const k = Math.max(.3, (z || 100) / 100), all = [d.a.c, d.b.c], Z = 600, cu = d.pal === 'custom' ? nsCols(d.col) : null;
   const nm = x => nm2({c: x.c, big: d.big}), lens = [d.a, d.b].map(x => [...nm(x)[0]].length);
@@ -559,7 +576,7 @@ function cardHTML(d, z) {
   const fs = len > 22 ? 46 : len > 16 ? 58 : len > 11 ? 70 : 86;
   return `<div class="scl" style="transform:scale(${s});transform-origin:50% 990px"><div class="ncard"><div class="n1" style="font-size:${fs}px">${esc(big)}</div>${sub ? `<i></i><div class="n2">${esc(sub)}</div>` : ''}</div></div>`;
 }
-const partOf = vm => vm.bt ? btHTML(vm.bt, (vm.z || {}).card) : vm.glist ? glistHTML(vm.glist, (vm.z || {}).glist) : vm.bar ? barHTML(vm.bar, vm.L, (vm.z || {}).bar) : vm.card ? cardHTML(vm.card, (vm.z || {}).card) : vm.sum ? sumVMHTML(sumPage(vm.sum, vm.pg || 0), vm.L, (vm.z || {}).sum) : '';
+const partOf = vm => vm.lk ? lkHTML(vm.lk, (vm.z || {}).card) : vm.bt ? btHTML(vm.bt, (vm.z || {}).card) : vm.glist ? glistHTML(vm.glist, (vm.z || {}).glist) : vm.bar ? barHTML(vm.bar, vm.L, (vm.z || {}).bar) : vm.card ? cardHTML(vm.card, (vm.z || {}).card) : vm.sum ? sumVMHTML(sumPage(vm.sum, vm.pg || 0), vm.L, (vm.z || {}).sum) : '';
 function innerVM(vm) {
   let h = '';
   if (vm.chip) h += `<div class="stg">${esc(vm.chip)}</div>`;
@@ -571,11 +588,11 @@ const varsOf = vm => `--c1:${vm.col.c1};--c2:${vm.col.c2};--c3:${vm.col.c3}`;
 /* ตัวอย่างจอในหน้าแอดมิน: ทำตามเวลาค้างของการ์ดชื่อ/คะแนนเหมือนจอไลฟ์จริง */
 const pv = {part: '', t0: 0, exp: false, tm: 0, timed: 0, vm: null};
 function pvVM(p) {
-  const vm = buildDisplay(p), part = partOf(vm), timed = vm.bt ? (vm.bt.rev ? vm.t.hold : vm.t.intro) : vm.card || vm.glist ? vm.t.intro : vm.bar ? (vm.bar.R ? vm.t.hold : vm.t.intro) : 0;
+  const vm = buildDisplay(p), part = partOf(vm), timed = vm.lk ? vm.t.hold : vm.bt ? (vm.bt.rev ? vm.t.hold : vm.t.intro) : vm.card || vm.glist ? vm.t.intro : vm.bar ? (vm.bar.R ? vm.t.hold : vm.t.intro) : 0;
   if (part !== pv.part) { pv.part = part; pv.t0 = Date.now(); pv.exp = false; }
   if (timed > 0 && !pv.exp && Date.now() - pv.t0 >= timed * 1000) pv.exp = true;
   pv.timed = timed; pv.vm = vm;
-  return timed > 0 && pv.exp ? {...vm, bar: null, card: null, glist: null, bt: null} : vm;
+  return timed > 0 && pv.exp ? {...vm, bar: null, card: null, glist: null, bt: null, lk: null} : vm;
 }
 function pvArm() {
   clearTimeout(pv.tm);
@@ -584,7 +601,7 @@ function pvArm() {
     const part = pv.part, cv = sw.querySelector('.cv'); if (!cv || !document.contains(sw)) return;
     await fadeOut(cv, false);
     if (pv.part !== part || !document.contains(sw)) return;
-    pv.exp = true; cv.innerHTML = innerVM({...pv.vm, bar: null, card: null, glist: null, bt: null});
+    pv.exp = true; cv.innerHTML = innerVM({...pv.vm, bar: null, card: null, glist: null, bt: null, lk: null});
   }, Math.max(0, pv.t0 + pv.timed * 1000 - Date.now()));
 }
 const dHTMLp = (p, force) => { const vm = force ? buildDisplay(p, {force}) : pvVM(p); return `<div class="sw"${force ? '' : ' data-live="1"'} style="${varsOf(vm)}"><div class="cv">${innerVM(vm)}</div></div>`; };
@@ -634,9 +651,9 @@ function displayMode() {
     if (sk !== skey) { skey = sk; pidx = 0; }
     const np = vm0.sum ? sumPages(vm0.sum) : 1; if (pidx >= np) pidx = np - 1;
     const vm = {...vm0, pg: pidx};
-    const part = partOf(vm), timed = vm.bt ? (vm.bt.rev ? vm.t.hold : vm.t.intro) : vm.card || vm.glist ? vm.t.intro : vm.bar ? (vm.bar.R ? vm.t.hold : vm.t.intro) : vm.sum ? vm.sum.sec : 0;
+    const part = partOf(vm), timed = vm.lk ? vm.t.hold : vm.bt ? (vm.bt.rev ? vm.t.hold : vm.t.intro) : vm.card || vm.glist ? vm.t.intro : vm.bar ? (vm.bar.R ? vm.t.hold : vm.t.intro) : vm.sum ? vm.sum.sec : 0;
     if (part !== expired) expired = '';
-    const isExp = !!timed && part === expired, sh = isExp ? {...vm, bar: null, card: null, sum: null, glist: null, bt: null} : vm;
+    const isExp = !!timed && part === expired, sh = isExp ? {...vm, bar: null, card: null, sum: null, glist: null, bt: null, lk: null} : vm;
     const html = innerVM(sh), k = varsOf(vm) + html, shownPart = isExp ? '' : part;
     if (k !== lastKey) {
       // แอนิเมชันออก (ย้อนกลับของตอนเข้า) เมื่อแถบคะแนน/การ์ดชื่อ/ตารางอันดับเปลี่ยนหรือถูกซ่อน
@@ -863,6 +880,9 @@ const onClick = async e => {
   if (a === 'pkset') return act('pkset', {id, on: document.querySelector(`[data-pkr="${id}"]`).checked, n: document.querySelector(`[data-pkn="${id}"]`).value});
   if (a === 'pkclear') { if (!confirm('ปลดล็อกให้กรรมการท่านนี้เลือกใหม่? สิ่งที่เลือกไว้จะถูกลบ')) return; return act('pkclear', {id: ST.p.round, jid: +b.dataset.jid}); }
   if (a === 'qset') { QS = {round: 0, ids: null}; return act('qset', qArgs(id)); }
+  if (a === 'lnkset') return act('lnkset', {id, to: (document.querySelector(`[data-lnk="${id}"]`) || {}).value || 0});
+  if (a === 'lkst') return act('lkst', {on: v === '1'});
+  if (a === 'lkrev') { const r2 = (p.lnk || {})[p.round], r = gr(p, r2, id); if (!r2) return; if (!r.rev && p.J.some(j => gs(p, r2, id, j.id) == null) && !confirm('กรรมการยังส่งรอบ 2 ไม่ครบ เปิดคะแนนเลยไหม?')) return; return act('reveal', {id, lk: 1, on: !r.rev}); }
   if (a === 'bdraw') { if (!confirm('สุ่มจับคู่ทั้งรอบและล็อกไว้เลย ใช่ไหม?')) return; return act('bdraw', {id}); }
   if (a === 'bclear') { if (!confirm('ปลดล็อกและล้างคู่ทั้งหมดของรอบนี้? (คะแนนที่ให้ไปแล้วไม่หาย)')) return; return act('bclear', {id}); }
   if (a === 'gset') { QS = {round: 0, ids: null}; const q = k => document.querySelector(`[data-${k}="${id}"]`); return act('gset', {id, gm: q('gm').value, gn: q('gn').value, go: q('go').value.split(/[,;\n]/).map(v => v.trim()).filter(Boolean)}); }
@@ -989,7 +1009,12 @@ const onChange = async e => {
 
 /* ---------- กรรมการ (ปุ่มกดแบบเครื่องคิดเลข) ---------- */
 let JD = null, kv = '', kv2 = '', jf = 'a', jmsg = '', jkey = '', jbusy = false;
-async function judgeLoad() { JD = await api('judge'); }
+async function judgeLoad() {
+  JD = await api('judge');
+  if (JD.lk && JD.lk.stage === 1 && JD.current) { // รอบรวม: แอดมินเปิดให้คะแนนรอบที่ 2 → จอกรรมการเปลี่ยนเป็นรอบ 2 ของคนเดิม
+    JD.isLk = true; JD.round = JD.lk.name + ' · รอบที่ 2'; JD.mine = JD.lk.mine; JD.current = {...JD.current, revealed: JD.lk.revealed}; JD.skip = JD.lk.skip; if (JD.partner) { JD.partner = {...JD.partner, revealed: JD.lk.pRevealed}; JD.mine2 = JD.lk.pMine; } else JD.mine2 = null;
+  }
+}
 // ตารางคะแนนรวมบนจอกรรมการ (ชุดเดียวกับที่จอไลฟ์กำลังโชว์ อ่านง่ายบนมือถือ เลื่อนดูได้ทุกอันดับ)
 function rankV(s, d) {
   const cols = s.single ? [] : s.show, cell = v => v == null ? '–' : fmtn(v);
@@ -1070,7 +1095,7 @@ async function press(k) {
     if (two ? ((d.mine == null && bad(kv)) || (d.mine2 == null && bad(kv2))) : bad(kv)) { jmsg = two ? 'กรุณากรอกคะแนนให้ครบทั้ง 2 คน' : 'กรุณากรอกคะแนน'; if (two) jf = d.mine == null && bad(kv) ? 'a' : 'b'; }
     else {
       jbusy = true;
-      try { await api('score', two ? {score: d.mine == null ? kv : undefined, score2: d.mine2 == null ? kv2 : undefined} : {score: kv}); await judgeLoad(); }
+      try { await api('score', two ? {score: d.mine == null ? kv : undefined, score2: d.mine2 == null ? kv2 : undefined, lk: d.isLk ? 1 : undefined} : {score: kv, lk: d.isLk ? 1 : undefined}); await judgeLoad(); }
       catch (e) { jmsg = e.status === 409 ? e.message : 'ส่งไม่สำเร็จ กรุณาลองอีกครั้ง'; if (e.status === 409) { try { await judgeLoad(); } catch (x) {} } }
       jbusy = false;
     }

@@ -206,9 +206,16 @@ function buildDisplay0(p, opts) {
     const pr = ((p.bat || {})[p.round] || []).find(x => x[0] === c.id || x[1] === c.id), c1 = pr && p.C.find(x => x.id === pr[0]), c2 = pr && p.C.find(x => x.id === pr[1]);
     if (c1 && c2 && inR(p, p.round, c1) && inR(p, p.round, c2)) {
       const k1 = calc(p, p.round, c1), k2 = calc(p, p.round, c2), rev = !!(k1.rev && k2.rev && !qn.nm), cc = x => ({no: x.no, name: x.name, country: x.country});
+      const lr = p.lnk && p.lnk[p.round] ? p.lnk[p.round] : 0; // แบทเทิล+รอบรวม: คู่เดิมใช้ต่อในรอบที่ 2 · เปิดรอบ 2 แล้วขึ้นเลขรอบ 2 (ไม่มีชื่อรอบ)
+      if (lr && p.rounds.some(x => x.id === lr)) { const m1 = calc(p, lr, c1), m2 = calc(p, lr, c2);
+        if (m1.rev && m2.rev) { vm.chip = null; vm.bt = {a: {c: cc(c1), avg: m1.avg}, b: {c: cc(c2), avg: m2.avg}, rev: true}; return vm; } }
       vm.bt = {a: {c: cc(c1), avg: rev ? k1.avg : null}, b: {c: cc(c2), avg: rev ? k2.avg : null}, rev}; return vm;
     }
   }
+  { const lr = !force && p.lnk && p.lnk[p.round] ? p.lnk[p.round] : 0, lrd = lr ? p.rounds.find(x => x.id === lr) : null; // รอบรวม: คะแนนรอบ 1 → รอบ 2 ขึ้นทีละรอบเป็นเลขเฉลี่ยบนดาว
+    if (lrd && c.id !== -1) { const ka = calc(p, p.round, c), kb = calc(p, lr, c);
+      if (kb.rev) { vm.chip = null; vm.lk = {avg: kb.avg, n: 2}; return vm; }
+      if (ka.rev) { vm.lk = {avg: ka.avg, n: 1}; return vm; } } }
   if (!force && qn.nm) { // รอบ "ไม่แสดงคะแนน": ไม่มีแถบคะแนนบนจอ หน้าตาตามตัวเลือก "ก่อนเปิดคะแนน จอแสดง" (ขีด = ว่าง เพราะรอบนี้ไม่มีช่องคะแนนให้ขีด)
     const pre = p.pre || 'dash', cc = {no: c.no, name: c.name, country: c.country, img: p.preImg === false ? null : c.img};
     if (pre === 'card') vm.card = {c: cc};
@@ -234,6 +241,7 @@ export function buildDisplay(p, opts) {
   if (vm.card) { vm.card.big = big; vm.card.ns = p.ns === 'usa' ? 'usa' : 'classic'; vm.card.pal = p.nsPal || 'usa'; vm.card.col = p.nsCol || ''; vm.card.pos = p.nsPos === 'r' ? 'r' : 'l'; vm.card.all = (p.C || []).map(c => ({name: c.name, country: c.country})); }
   if (vm.sum) vm.sum.big = big;
   if (vm.bt) { vm.bt.big = big; vm.bt.pal = p.nsPal || 'usa'; vm.bt.col = p.nsCol || ''; }
+  if (vm.lk) { vm.lk.pal = p.nsPal || 'usa'; vm.lk.col = p.nsCol || ''; }
   if (vm.glist) vm.glist.big = big;
   return vm;
 }
