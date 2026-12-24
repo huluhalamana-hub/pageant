@@ -1163,6 +1163,6 @@ export default {
       }
       if (p.startsWith('admin/') && m === 'POST') return adminAction(env, p.slice(6), await req.json(), pg, me.role, me);
       return J({ error: 'not found' }, 404);
-    } catch (e) { return J({ error: 'เซิร์ฟเวอร์ผิดพลาด' }, 500); }
+    } catch (e) { console.error(e); return J({ error: 'เซิร์ฟเวอร์ผิดพลาด: ' + String((e && e.message) || e).slice(0, 160) }, 500); }
   },
 };
