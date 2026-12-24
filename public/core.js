@@ -61,7 +61,7 @@ export function sumData(p, show, opts) {
 
 // ---------- คัดผู้เข้ารอบ + ที่นั่ง Popular Vote (wildcard) ----------
 // ค่าตั้งต่อรอบเก็บที่ p.qcfg = {รหัสรอบ: {n: จำนวนผู้เข้ารอบ "รวมที่นั่งโหวต" แล้ว, pv: ใช้ที่นั่งโหวตในรอบนี้ไหม (ไม่ตั้ง = เปิด)}}
-export const qcfgOf = (p, rid) => { const x = (p.qcfg || {})[rid] || {}, n0 = Math.max(0, Math.floor(+x.n || 0)), gm = ['all', 'grp', 'one'].includes(x.gm) ? x.gm : '', gn = Math.max(0, Math.floor(+x.gn || 0)); return {n0, n: gm && gn ? Math.max(n0, 1) : n0, pv: x.pv !== false, nm: !!x.nm, ge: !!x.ge, jc: !!x.jc, ob: x.ob === 'n' ? 'n' : 'a', pk: !!x.pk, pn: Math.max(0, Math.floor(+x.pn || 0)), gm, gn, go: Array.isArray(x.go) ? x.go.map(v => String(v)) : []}; };
+export const qcfgOf = (p, rid) => { const x = (p.qcfg || {})[rid] || {}, n0 = Math.max(0, Math.floor(+x.n || 0)), gm = ['all', 'grp', 'one', 'rr'].includes(x.gm) ? x.gm : '', gn = Math.max(0, Math.floor(+x.gn || 0)); return {n0, n: gm && gn ? Math.max(n0, 1) : n0, pv: x.pv !== false, nm: !!x.nm, ge: !!x.ge, jc: !!x.jc, ob: x.ob === 'n' ? 'n' : 'a', pk: !!x.pk, pn: Math.max(0, Math.floor(+x.pn || 0)), gm, gn, go: Array.isArray(x.go) ? x.go.map(v => String(v)) : []}; };
 // ทวีป/ประเภทของผู้เข้าประกวด (ตัวพิมพ์ใหญ่ ตัดช่องว่าง) · ว่าง = ไม่ระบุ
 export const grpOf = c => String((c && c.grp) || '').trim().replace(/\s+/g, ' ').toUpperCase();
 // ลำดับทวีปของรอบ: ตามที่กำหนด (go) ก่อน ที่เหลือเรียงตัวอักษร · ไม่ระบุทวีป (ว่าง) ไว้ท้ายสุด
