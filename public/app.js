@@ -697,7 +697,7 @@ function displayMode() {
 const TT_URL = 'https://www.tiktok.com/@moohong.org'; // ใส่ลิงก์ TikTok ของ MHO ตรงนี้ เช่น 'https://www.tiktok.com/@xxxx' (ว่างไว้ = MHO เป็นข้อความเฉย ๆ ไม่มีลิงก์)
 async function loginV(msg, cached) {
   const keep = $('#code') ? $('#code').value : '';
-  let list = ST.list; if (!cached || !list.length) { try { list = await pub('pageants'); } catch (e) {} ST.list = list; }
+  let list = ST.list; if (!cached || !list.length) { try { const r = await pub('pageants'); if (Array.isArray(r)) list = r; else msg = r.error || 'เซิร์ฟเวอร์ผิดพลาด'; } catch (e) { msg = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'; } if (!Array.isArray(list)) list = []; ST.list = list; }
   if (ST.sel === null || (ST.sel !== 0 && !list.some(x => x.id === ST.sel))) ST.sel = list[0] ? list[0].id : 0;
   const sc0 = $('.pgl') ? $('.pgl').scrollTop : -1;
   app.innerHTML = `<div class="lgn"><h1>Pageant Scoring System</h1><div class="box"><label style="margin-top:0">เลือกเวที (เลื่อนหาแล้วแตะที่ชื่อ)</label><div class="pgl">${list.map(p => `<button data-pg="${p.id}" class="${ST.sel === p.id ? 'p' : ''}">${esc(p.name)}</button>`).join('')}<button data-pg="0" class="${ST.sel === 0 ? 'p' : ''}" style="font-style:italic">ผู้ดูแลหลัก</button></div>
@@ -709,7 +709,7 @@ async function loginV(msg, cached) {
     const code = $('#code').value.trim(); if (!code) return;
     ST.code = code; ST.pg = ST.sel;
     try { const me = await api('me'); applyMe(me); ST.fromSuper = false; if (me.role === 'super') ST.pg = 0; saveSess(); start(); }
-    catch (e) { ST.code = ''; ST.role = null; loginV(e.status === 429 ? e.message : 'รหัสไม่ถูกต้อง'); }
+    catch (e) { ST.code = ''; ST.role = null; loginV(e.status === 401 ? 'รหัสไม่ถูกต้อง' : e.status ? e.message : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'); }
   };
   $('#go').onclick = go; $('#code').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
