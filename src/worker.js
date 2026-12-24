@@ -643,7 +643,7 @@ async function adminAction(env, a, b, pg, role, me) {
     case 'lkst': { await setS(env, pg, 'lkst', b.on ? '1' : '0'); break; } // รอบรวม: เปิด/ปิดให้กรรมการให้คะแนนรอบที่ 2
     case 'gset': { // ตั้งค่าคัดผู้เข้ารอบรายทวีปของรอบนี้: gm = '' (ปิด · คัดตามคะแนนรวมเหมือนเดิม) / all (ประกาศรวมทุกทวีป) / grp (ประกาศทีละทวีป) / one (ประกาศทีละประเทศ เรียงตามทวีป) · gn = จำนวนผู้เข้ารอบต่อทวีป · go = ลำดับทวีป
       if (!(await ownRound(env, id, pg))) return bad('ไม่พบรอบ');
-      const gm = ['all', 'grp', 'one'].includes(b.gm) ? b.gm : '', gn = b.gn === '' || b.gn == null ? 0 : Number(b.gn);
+      const gm = ['all', 'grp', 'one', 'rr'].includes(b.gm) ? b.gm : '', gn = b.gn === '' || b.gn == null ? 0 : Number(b.gn);
       if (!Number.isInteger(gn) || gn < 0 || gn > 1000) return bad('จำนวนต่อทวีปต้องเป็นจำนวนเต็ม 0 ขึ้นไป');
       if (gm && !gn) return bad('ใส่จำนวนผู้เข้ารอบต่อทวีปก่อน');
       const go = Array.isArray(b.go) ? [...new Set(b.go.map(grpClean).filter(Boolean))].slice(0, 30) : [];
@@ -783,6 +783,10 @@ async function adminAction(env, a, b, pg, role, me) {
           else {
             const seq = [], lbl = [], st = [];
             for (const g of order) { const m = ids.filter(id => gOf.get(id) === g), pv = (pl.byG[g] || {}).pvId, mm = pv && m.includes(pv) ? [pv, ...m.filter(x => x !== pv)] : m; mm.forEach(id => { seq.push(id); lbl.push(g); }); st.push(seq.length - 1); }
+            if (pl.gm === 'rr') { // วนทวีป: หยิบทวีปละ 1 คนตามลำดับทวีป จนหมดทุกทวีป (ทวีปที่หมดแล้วข้าม)
+              const q = order.map(g => [g, seq.filter((id, i) => lbl[i] === g)]); seq.length = 0; lbl.length = 0;
+              while (q.some(x => x[1].length)) for (const [g, m] of q) if (m.length) { seq.push(m.shift()); lbl.push(g); }
+            }
             ids.splice(0, ids.length, ...seq); gx = { m: pl.gm, lbl, st };
           }
           if (!gx) gx = { m: 'all' };
