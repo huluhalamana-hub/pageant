@@ -20,6 +20,7 @@ export const vscoreG = (p, c) => c.votes == null ? null : toScore(p, c.votes, p.
 export const vGroup = (p, r) => groupsOf(p, p.rounds).find(g => g.some(x => x.id === r)) || [{id: r}];
 export const vHold = (p, r) => { const g = vGroup(p, r); return g[g.length - 1].id; };
 export const gVotes = (p, r, cid) => { const v = vGroup(p, r).map(x => gr(p, x.id, cid).votes).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+export const vEnd = (p, rs) => rs.map((x, i) => i === rs.length - 1 || vHold(p, x.id) !== vHold(p, rs[i + 1].id));
 const sumVotes = (p, rs, cid) => { const v = [...new Set(rs.map(x => vHold(p, x.id)))].map(h => gVotes(p, h, cid)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
 export const vsRound = (p, r, c) => {
   const m = gVotes(p, r, c.id); if (m == null) return null;
@@ -164,7 +165,7 @@ export function summaryVM(p) {
     const lab = grpList(qcfgOf(p, p.round), rows.map(r => grpOf(r.c)));
     gp = lab.map(g => { const m = rows.filter(r => grpOf(r.c) === g); let prev = null, rk = 0; return {g, rows: m.map((r, i) => { if (!prev || prev.tot !== r.tot) rk = i + 1; prev = r; return {...r, rank: r.sm ? '' : rk}; })}; }).filter(x => x.rows.length);
   }
-  return {title, gp, show: show.map(x => ({id: x.id, name: x.name})), single, rows, grp: d.grouped ? d.groups : null, pgv: multi ? gl.map((g, i) => rows.some(r => r.pg[i] != null)) : null, C: CC, pv: !multi && CC.tail <= 1 && rows.some(r => r.pvv != null), jn: p.showJN !== false, n: nj, J: single ? ix.map(i => ({name: p.J[i].name, img: p.J[i].img})) : [], agg: p.agg, jw: p.jw, per, sec};
+  return {title, gp, ve: vEnd(p, show), show: show.map(x => ({id: x.id, name: x.name})), single, rows, grp: d.grouped ? d.groups : null, pgv: multi ? gl.map((g, i) => rows.some(r => r.pg[i] != null)) : null, C: CC, pv: !multi && CC.tail <= 1 && rows.some(r => r.pvv != null), jn: p.showJN !== false, n: nj, J: single ? ix.map(i => ({name: p.J[i].name, img: p.J[i].img})) : [], agg: p.agg, jw: p.jw, per, sec};
 }
 /* ---------- VTR / จอรูปประกาศเข้ารอบ ---------- */
 export const VXD = {rv: 0, sh: 0, hold: 5, lo: 'ann', ll: 'both', ls: 8, au: 1, is: 5, fi: 0.6, fo: 0.6, fx: 0.5, hf: 0.5, zm: 1};
