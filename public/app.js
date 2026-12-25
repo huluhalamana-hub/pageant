@@ -71,7 +71,7 @@ function historyV(p) {
 function votesV(p) {
   const mr = p.vmode === 'round', inp = (id, v, dis) => `<input id="${id}" type="number" min="0" step="1" value="${v ?? ''}" ${dis ? 'disabled' : ''} style="width:110px;padding:7px">`;
   return `<div class="box"><h2>คะแนนโหวต</h2><p class="mu">โหมดตอนนี้: <b>${mr ? 'โหวตแยกแต่ละรอบ' : 'โหวตรวมครั้งเดียวทุกรอบ'}</b> (เปลี่ยนได้ที่แท็บจัดการ) กรอกเป็นจำนวนโหวตดิบ ระบบแปลงเป็นคะแนนเอง แล้วนำไปรวมในตารางสรุป${p.jw >= 100 ? '<br><b class="bad">ตอนนี้ตั้งสัดส่วนกรรมการ 100% โหวตจึงยังไม่ถูกนำไปคิด ปรับที่แท็บจัดการ</b>' : ''}</p>
-  <div style="overflow-x:auto"><table><thead><tr><th class="stk">ผู้เข้าประกวด</th>${mr ? groupsOf(p, p.rounds).map(g => `<th class="n">${g.map(r => esc(r.name)).join(' + ')}</th>`).join('') : '<th class="n">โหวตรวม</th>'}<th class="n">คะแนนโหวต${mr ? ' (' + esc((p.rounds.find(x => x.id === p.round) || {}).name || '') + ')' : ''}</th></tr></thead><tbody>${p.C.map(c => { const v = mr ? vsRound(p, p.round, c) : vscoreG(p, c); return `<tr><td class="stk">${esc(c.country ? c.country + ' · ' + c.name : c.name)}</td>${mr ? groupsOf(p, p.rounds).map(g => { const h = g[g.length - 1].id; return `<td class="n">${inp('vr-' + h + '-' + c.id, gVotes(p, h, c.id), !inR(p, h, c))}</td>`; }).join('') : `<td class="n">${inp('va-' + c.id, c.votes)}</td>`}<td class="n">${v == null ? '–' : fmtn(v)}</td></tr>`; }).join('') || '<tr><td>ยังไม่มีผู้เข้าประกวด</td></tr>'}</tbody></table></div>
+  <div style="overflow-x:auto"><table><thead><tr><th class="stk">ผู้เข้าประกวด</th>${mr ? p.rounds.map(r => `<th class="n">${esc(r.name)}</th>`).join('') : '<th class="n">โหวตรวม</th>'}<th class="n">คะแนนโหวต${mr ? ' (' + esc((p.rounds.find(x => x.id === p.round) || {}).name || '') + ')' : ''}</th></tr></thead><tbody>${p.C.map(c => { const v = mr ? vsRound(p, p.round, c) : vscoreG(p, c); return `<tr><td class="stk">${esc(c.country ? c.country + ' · ' + c.name : c.name)}</td>${mr ? p.rounds.map(r => `<td class="n">${inp('vr-' + r.id + '-' + c.id, gr(p, r.id, c.id).votes, !inR(p, r.id, c))}</td>`).join('') : `<td class="n">${inp('va-' + c.id, c.votes)}</td>`}<td class="n">${v == null ? '–' : fmtn(v)}</td></tr>`; }).join('') || '<tr><td>ยังไม่มีผู้เข้าประกวด</td></tr>'}</tbody></table></div>
   <div class="row" style="margin-top:10px"><button class="p" data-a="savevotes">บันทึกโหวต</button></div></div>`;
 }
 /* ---------- CO-ADMIN: สิทธิ์ที่ติ๊กได้ต่อรหัส ---------- */
@@ -958,7 +958,7 @@ const onClick = async e => {
   if (a === 'savevotes') {
     const mr = p.vmode === 'round', V = {};
     const rd = el => { const x = $('#' + el); return !x || x.disabled ? undefined : String(x.value).trim(); };
-    p.C.forEach(c => { if (mr) groupsOf(p, p.rounds).forEach(g => { const t = rd('vr-' + g[g.length - 1].id + '-' + c.id); if (t !== undefined) g.forEach((r, i) => { (V[r.id] = V[r.id] || {})[c.id] = i === g.length - 1 ? t : ''; }); }); else { const t = rd('va-' + c.id); if (t !== undefined) V[c.id] = t; } });
+    p.C.forEach(c => { if (mr) p.rounds.forEach(r => { const t = rd('vr-' + r.id + '-' + c.id); if (t !== undefined) (V[r.id] = V[r.id] || {})[c.id] = t; }); else { const t = rd('va-' + c.id); if (t !== undefined) V[c.id] = t; } });
     return act('savevotes', {votes: V});
   }
 };
