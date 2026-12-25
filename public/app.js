@@ -1,6 +1,6 @@
-import { actJ, fmtn, fmt3, key, gs, gr, inR, vscoreG, vsRound, calc, colsCfg, sumData, buildDisplay, qcfgOf, qualPlan, vxCfg, grpOf, groupsOf, gVotes, vEnd } from './core.js?v=95';
-import { qScreen } from './vtr.js?v=95';
-const BUILD = 'v81'; // ต้องตรงกับ BUILD ใน worker.js: จอไลฟ์ที่เปิดค้างไว้ก่อนอัปเดตจะรีโหลดตัวเองให้ใช้โค้ดใหม่
+import { actJ, fmtn, fmt3, key, gs, gr, inR, vscoreG, vsRound, calc, colsCfg, sumData, buildDisplay, qcfgOf, qualPlan, vxCfg, grpOf, groupsOf, gVotes, vEnd } from './core.js?v=96';
+import { qScreen } from './vtr.js?v=96';
+const BUILD = 'v82'; // ต้องตรงกับ BUILD ใน worker.js: จอไลฟ์ที่เปิดค้างไว้ก่อนอัปเดตจะรีโหลดตัวเองให้ใช้โค้ดใหม่
 
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

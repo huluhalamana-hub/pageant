@@ -56,9 +56,9 @@ export function sumData(p, show, opts) {
     let tot = null, vsc = null;
     if (hv && mr) tot = agg(cn.map(x => x.f));
     else if (jt != null) { const vs = hv && !single ? vscoreG(p, c) : null; vsc = vs == null ? null : vs * (p.agg === 'sum' ? nr : 1); tot = vsc != null ? jt * p.jw / 100 + vsc * (100 - p.jw) / 100 : jt; }
-    // gt[i] = คะแนนรวมของกลุ่มที่ i (ใช้แสดงเฉพาะกลุ่มที่มีหลายรอบ) / gone[i] = ตกรอบไปก่อนถึงรอบนี้แล้ว (ให้ช่องว่าง) / lv = จำนวนรอบที่ "ผ่าน" ใช้จัดอันดับ: ผ่านรอบมากกว่าอยู่เหนือเสมอ
+    // gt[i] = คะแนนรวมของกลุ่มที่ i (ใช้แสดงเฉพาะกลุ่มที่มีหลายรอบ) / gone[i] = ตกรอบไปก่อนถึงรอบนี้แล้ว (ให้ช่องว่าง) / lv = จำนวนรอบที่ได้แข่ง ใช้จัดอันดับ: ได้แข่งรอบมากกว่าอยู่เหนือ แข่งเท่ากันดูคะแนน
     const gt = G.map((g, i) => { const a = inG(i); return a.length ? agg(a.map(x => x.f)) : null; });
-    const gone = show.map(r => !inR(p, r.id, c)), lv = show.filter(r => inR(p, r.id, c) && !gr(p, r.id, c.id).out).length;
+    const gone = show.map(r => !inR(p, r.id, c)), lv = show.filter(r => inR(p, r.id, c)).length;
     return {c, per, gone, lv, jt, votes: c.votes ?? null, vsc, tot, gt};
   });
   const ranked = rows.filter(r => r.tot != null).sort((a, b) => b.lv - a.lv || b.tot - a.tot || a.c.no - b.c.no); ranked.forEach((r, i) => { r.rank = i + 1; });
