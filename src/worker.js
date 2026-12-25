@@ -595,7 +595,7 @@ async function adminAction(env, a, b, pg, role, me) {
       let q = {}; try { q = JSON.parse(s.qcfg) || {}; } catch (e) {}
       const live = new Set((await db.prepare('SELECT id FROM rounds WHERE pg=?').bind(pg).all()).results.map(x => String(x.id))), o = {};
       for (const k of Object.keys(q)) if (live.has(k)) o[k] = q[k];
-      o[id] = { ...(q[id] || {}), n, pv: !!b.pv, nm: !!b.nm, ge: !!b.ge };
+      o[id] = { ...(q[id] || {}), n, sm: b.sm === undefined ? +(q[id] || {}).sm || 0 : Math.floor(+b.sm) || 0, pv: !!b.pv, nm: !!b.nm, ge: !!b.ge };
       await setS(env, pg, 'qcfg', JSON.stringify(o)); break;
     }
     case 'pkset': { // เปิด/ปิดโหมดติ๊กเลือกคนของรอบนี้ + จำนวนที่กรรมการเลือกได้ (0 = ไม่จำกัด)
