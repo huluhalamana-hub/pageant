@@ -7,7 +7,7 @@ const txt = (s, n = 100) => String(s ?? '').trim().slice(0, n);
 const nm = (s, n = 100) => txt(s, n).toUpperCase();
 const UP = s => String(s ?? '').toUpperCase();
 const r2 = n => Math.round(n * 100) / 100;
-const BUILD = 'v81'; // เลขเวอร์ชัน: จอไลฟ์เทียบกับของตัวเอง ถ้าไม่ตรง (มีการอัปเดตระบบ) จะรีโหลดหน้าเอง
+const BUILD = 'v82'; // เลขเวอร์ชัน: จอไลฟ์เทียบกับของตัวเอง ถ้าไม่ตรง (มีการอัปเดตระบบ) จะรีโหลดหน้าเอง
 const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', ns: 'classic', bs: 'classic', nsPal: 'usa', nsCol: '', nsPos: 'l', preImg: '1', avgOnly: '0', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', winSkip1: '1', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', cgrp: '{}', bat: '{}', lnk: '{}', lkst: '0', rord: '[]', sumG: '0', annG: '', annSt: '[]', ord: '{}', vx: '{}', qv: '{}', annPre: '{}' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -824,7 +824,7 @@ async function adminAction(env, a, b, pg, role, me) {
     case 'annwin': {
       const snap = await snapshot(env, pg), sm = snap && summaryVM({ ...snap, rank: 0 });
       const wn = Math.min(10, Math.max(1, Math.floor(+b.n || +s.winN || 3)));
-      const top = sm ? sm.rows.filter(r => !snap.round || inR(snap, snap.round, r.c)).slice(0, wn) : []; if (!top.length) return bad('ยังไม่มีคะแนนให้จัดอันดับ');
+      const top = sm ? sm.rows.filter(r => !snap.round || (inR(snap, snap.round, r.c) && !snap.res[snap.round + ':' + r.c.id]?.out)).slice(0, wn) : []; if (!top.length) return bad('ยังไม่มีคะแนนให้จัดอันดับ');
       await setS(env, pg, 'winN', wn);
       // ป้าย: อันดับ 1 = Winner (แก้ข้อความได้) / อันดับ 2-10 = รองชนะเลิศอันดับ 1-9 ล็อกไว้ตามภาษาของจอ
       const en = s.lang === 'en', ORD = ['', '1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH', '9TH'];
