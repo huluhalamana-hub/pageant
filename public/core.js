@@ -16,9 +16,14 @@ export const LB = p => LBL[p.lang === 'en' ? 'en' : 'th'];
 // คะแนนโหวต (แปลงจำนวนโหวตดิบเป็นคะแนนเต็ม max): vm 'share' = สัดส่วนจากโหวตรวม, 'top' = อิงคนโหวตสูงสุด
 const toScore = (p, mine, all) => { const base = p.vm === 'top' ? Math.max(0, ...all) : all.reduce((a, b) => a + b, 0); return base ? mine / base * p.max : 0; };
 export const vscoreG = (p, c) => c.votes == null ? null : toScore(p, c.votes, p.C.map(x => x.votes).filter(v => v != null));
+// รอบที่รวมคะแนนกัน = โหวตชุดเดียว · vHold = รอบที่เก็บโหวตของกลุ่ม (รอบสุดท้าย) · gVotes = โหวตของกลุ่ม
+export const vGroup = (p, r) => groupsOf(p, p.rounds).find(g => g.some(x => x.id === r)) || [{id: r}];
+export const vHold = (p, r) => { const g = vGroup(p, r); return g[g.length - 1].id; };
+export const gVotes = (p, r, cid) => { const v = vGroup(p, r).map(x => gr(p, x.id, cid).votes).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+const sumVotes = (p, rs, cid) => { const v = [...new Set(rs.map(x => vHold(p, x.id)))].map(h => gVotes(p, h, cid)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
 export const vsRound = (p, r, c) => {
-  const m = gr(p, r, c.id).votes; if (m == null) return null;
-  return toScore(p, m, p.C.filter(x => inR(p, r, x)).map(x => gr(p, r, x.id).votes).filter(v => v != null));
+  const m = gVotes(p, r, c.id); if (m == null) return null;
+  return toScore(p, m, p.C.filter(x => inR(p, r, x)).map(x => gVotes(p, r, x.id)).filter(v => v != null));
 };
 export const actJ = (p, r) => { const sk = (p.rounds.find(x => x.id === r) || {}).noJ || []; return p.J.filter(j => !sk.includes(j.id)); };
 export function calc(p, r, c) {
@@ -61,7 +66,7 @@ export function sumData(p, show, opts) {
 
 // ---------- คัดผู้เข้ารอบ + ที่นั่ง Popular Vote (wildcard) ----------
 // ค่าตั้งต่อรอบเก็บที่ p.qcfg = {รหัสรอบ: {n: จำนวนผู้เข้ารอบ "รวมที่นั่งโหวต" แล้ว, pv: ใช้ที่นั่งโหวตในรอบนี้ไหม (ไม่ตั้ง = เปิด)}}
-export const qcfgOf = (p, rid) => { const x = (p.qcfg || {})[rid] || {}, n0 = Math.max(0, Math.floor(+x.n || 0)), gm = ['all', 'grp', 'one', 'rr'].includes(x.gm) ? x.gm : '', gn = Math.max(0, Math.floor(+x.gn || 0)); return {n0, n: gm && gn ? Math.max(n0, 1) : n0, pv: x.pv !== false, nm: !!x.nm, ge: !!x.ge, jc: !!x.jc, ob: x.ob === 'n' ? 'n' : 'a', pk: !!x.pk, pn: Math.max(0, Math.floor(+x.pn || 0)), gm, gn, go: Array.isArray(x.go) ? x.go.map(v => String(v)) : []}; };
+export const qcfgOf = (p, rid) => { const x = (p.qcfg || {})[rid] || {}, n0 = Math.max(0, Math.floor(+x.n || 0)), gm = ['all', 'grp', 'one', 'rr'].includes(x.gm) ? x.gm : '', gn = Math.max(0, Math.floor(+x.gn || 0)); return {n0, n: gm && gn ? Math.max(n0, 1) : n0, pv: x.pv !== false, sm: +x.sm || 0, nm: !!x.nm, ge: !!x.ge, jc: !!x.jc, ob: x.ob === 'n' ? 'n' : 'a', pk: !!x.pk, pn: Math.max(0, Math.floor(+x.pn || 0)), gm, gn, go: Array.isArray(x.go) ? x.go.map(v => String(v)) : []}; };
 // ทวีป/ประเภทของผู้เข้าประกวด (ตัวพิมพ์ใหญ่ ตัดช่องว่าง) · ว่าง = ไม่ระบุ
 export const grpOf = c => String((c && c.grp) || '').trim().replace(/\s+/g, ' ').toUpperCase();
 // ลำดับทวีปของรอบ: ตามที่กำหนด (go) ก่อน ที่เหลือเรียงตัวอักษร · ไม่ระบุทวีป (ว่าง) ไว้ท้ายสุด
@@ -77,7 +82,7 @@ export function qualPlan(p, rid) {
   const ix = p.rounds.findIndex(x => x.id === rid), from = [];
   for (let i = ix - 1; i >= 0; i--) { const q = qcfgOf(p, p.rounds[i].id); if (q.n > 0 || q.ge) break; if (p.rounds[i].inTotal !== false) from.unshift(p.rounds[i]); }
   const rs = from.concat(ix >= 0 ? [p.rounds[ix]] : []);
-  const votesOf = c => { if (p.vmode !== 'round') return c.votes; const v = rs.map(x => gr(p, x.id, c.id).votes).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+  const votesOf = c => { if (p.vmode !== 'round') return c.votes; return sumVotes(p, rs, c.id); };
   // รอบโหมดติ๊กเลือกคน: เรียงตามจำนวนกรรมการที่ติ๊กเลือกคนนี้ก่อน (เสมอ → คะแนนเฉลี่ย → โหวต → เลขที่)
   const pkDone = cfg.pk ? ((p.pkJ || {})[rid] || []).filter(id => actJ(p, rid).some(j => j.id === id)).length : 0;
   const pool = p.C.filter(c => inR(p, rid, c)).map(c => {
@@ -96,19 +101,22 @@ export function qualPlan(p, rid) {
     if (!cfg.gn) { res.need = true; pool.forEach(x => res.sel.add(x.c.id)); return res; }
     res.gOrder = grpList(cfg, pool.map(x => grpOf(x.c))); let allG = true, noPv = true;
     res.gOrder.forEach(g => {
-      const sub = pool.filter(x => grpOf(x.c) === g), r = pickQ(sub, cfg.gn, cfg.pv, same);
+      const sub = pool.filter(x => grpOf(x.c) === g), r = pickQ(sub, cfg.gn, cfg.pv, same, cfg.sm);
       r.sel.forEach(id => res.sel.add(id)); Object.assign(res.tag, r.tag); r.tie.forEach(id => res.tie.push(id)); r.pvTie.forEach(id => res.pvTie.push(id));
       if (!r.all) allG = false; if (!r.pvNone) noPv = false;
       res.byG[g] = {ids: sub.map(x => x.c.id), sel: sub.filter(x => r.sel.has(x.c.id)).map(x => x.c.id), pvId: r.all ? 0 : r.pvId, n: sub.length};
     });
     res.all = allG; res.pvNone = noPv; return res;
   }
-  const r = pickQ(pool, cfg.n0, cfg.pv, same);
+  const r = pickQ(pool, cfg.n0, cfg.pv, same, cfg.sm);
   r.sel.forEach(id => res.sel.add(id)); Object.assign(res.tag, r.tag); res.tie = r.tie; res.pvId = r.pvId; res.pvIn = r.pvIn; res.pvTie = r.pvTie; res.pvNone = r.pvNone; res.all = r.all;
   return res;
 }
 // เลือกผู้เข้ารอบ n คนจาก pool (เรียงคะแนนแล้ว) พร้อมที่นั่ง Popular Vote · ใช้ทั้งแบบรวมและรายทวีป
-function pickQ(pool, n, usePv, same) {
+function pickQ(pool, n, usePv, same, sm) {
+  // Social Media: คนที่แอดมินเลือก ถ้าคะแนนไม่ถึง ได้ 1 ที่นั่ง (นับรวมใน n)
+  const s = sm && pool.find(x => x.c.id === sm);
+  if (s && n > 0 && pool.indexOf(s) >= n) { const o = pickQ(pool.filter(x => x !== s), n - 1, usePv, same); o.sel.add(sm); o.tag[sm] = 'sm'; return o; }
   const o = {sel: new Set(), tag: {}, tie: [], pvId: 0, pvIn: false, pvTie: [], pvNone: false, all: false};
   if (n >= pool.length) { o.all = true; pool.forEach(x => { o.sel.add(x.c.id); o.tag[x.c.id] = 'score'; }); return o; }
   let pv = null;
@@ -137,18 +145,24 @@ export function summaryVM(p) {
   // ส่งทุกคนเรียงจากคะแนนรวมมาก→น้อย ฝั่งหน้าจอเป็นคนแบ่งหน้าต่างตาม per (คนต่อหน้าต่าง) และ sec (วินาทีต่อหน้าต่าง)
   const per = Math.max(1, Math.min(20, Math.round(tn(p.sumPer, 10)))), sec = Math.max(0, tn(p.sumSec, 8));
   // POPULAR VOTE = จำนวนโหวตดิบ แสดงเฉยๆ ไม่นำไปคิดคะแนน (โหวตแยกรอบ = รวมโหวตของรอบที่แสดง)
-  const pvOf = r => { if (p.vmode !== 'round') return r.c.votes ?? null; const v = show.map(x => gr(p, x.id, r.c.id).votes).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+  const pvOf = r => { if (p.vmode !== 'round') return r.c.votes ?? null; return sumVotes(p, show, r.c.id); };
   const ix = single && show[0] ? p.J.map((j, i) => i).filter(i => actJ(p, show[0].id).includes(p.J[i])) : p.J.map((j, i) => i); // เฉพาะกรรมการที่ให้คะแนนในรอบนี้
   const nj = single ? ix.length : 0, CC = colsCfg(p, single, nj); // สรุปรวม = ไม่แสดงคะแนนรายกรรมการ · เลือกแยกรอบ = แสดง
   // โหวตแยกรอบ + ตารางแบ่งกลุ่ม: คอลัมน์ POPULAR VOTE ต่อท้าย TOTAL ของแต่ละกลุ่ม (โหวตรวมของรอบในกลุ่ม) กลุ่มที่ไม่มีใครมีโหวตเลย = ไม่ขึ้น
   const gl = groupsOf(p, show), multi = p.vmode === 'round' && !single && d.grouped;
-  const pgOf = r => gl.map(g => { const v = g.map(x => gr(p, x.id, r.c.id).votes).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; });
+  const pgOf = r => gl.map(g => { return sumVotes(p, g, r.c.id); });
   const rows = d.ranked.map(r => ({rank: r.rank, pg: multi ? pgOf(r) : null, gone: r.gone, c: {id: r.c.id, no: r.c.no, name: r.c.name, country: r.c.country, grp: r.c.grp, img: r.c.img}, per: single ? r.per.map(x => x && {...x, scores: ix.map(i => x.scores[i])}) : r.per, jt: r.jt, votes: r.votes, vsc: r.vsc, tot: r.tot, gt: r.gt, pvv: pvOf(r)}));
+  // Social Media อยู่แถวล่างสุดของตาราง
+  const smR = single ? show[0] : [...show].reverse().find(x => qcfgOf(p, x.id).sm), smId = smR ? qcfgOf(p, smR.id).sm : 0;
+  if (smId && qualPlan(p, smR.id).tag[smId] === 'sm') {
+    const k = rows.findIndex(r => r.c.id === smId);
+    if (k >= 0) { const [x] = rows.splice(k, 1); rows.forEach((r, i) => { r.rank = i + 1; }); rows.push({...x, sm: true, rank: ''}); }
+  }
   // แยกหน้าตามทวีป (ตารางรวมปกติยังเหมือนเดิม): แต่ละหน้า = 1 ทวีป จัดอันดับใหม่ภายในทวีป (คะแนนรวมเท่ากัน = อันดับเท่ากัน) ลำดับทวีปตามที่ตั้งไว้ในรอบ
   let gp = null;
   if (p.sumG && rows.some(r => grpOf(r.c))) {
     const lab = grpList(qcfgOf(p, p.round), rows.map(r => grpOf(r.c)));
-    gp = lab.map(g => { const m = rows.filter(r => grpOf(r.c) === g); let prev = null, rk = 0; return {g, rows: m.map((r, i) => { if (!prev || prev.tot !== r.tot) rk = i + 1; prev = r; return {...r, rank: rk}; })}; }).filter(x => x.rows.length);
+    gp = lab.map(g => { const m = rows.filter(r => grpOf(r.c) === g); let prev = null, rk = 0; return {g, rows: m.map((r, i) => { if (!prev || prev.tot !== r.tot) rk = i + 1; prev = r; return {...r, rank: r.sm ? '' : rk}; })}; }).filter(x => x.rows.length);
   }
   return {title, gp, show: show.map(x => ({id: x.id, name: x.name})), single, rows, grp: d.grouped ? d.groups : null, pgv: multi ? gl.map((g, i) => rows.some(r => r.pg[i] != null)) : null, C: CC, pv: !multi && CC.tail <= 1 && rows.some(r => r.pvv != null), jn: p.showJN !== false, n: nj, J: single ? ix.map(i => ({name: p.J[i].name, img: p.J[i].img})) : [], agg: p.agg, jw: p.jw, per, sec};
 }
