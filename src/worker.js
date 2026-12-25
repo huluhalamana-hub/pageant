@@ -7,7 +7,7 @@ const txt = (s, n = 100) => String(s ?? '').trim().slice(0, n);
 const nm = (s, n = 100) => txt(s, n).toUpperCase();
 const UP = s => String(s ?? '').toUpperCase();
 const r2 = n => Math.round(n * 100) / 100;
-const BUILD = 'v80'; // เลขเวอร์ชัน: จอไลฟ์เทียบกับของตัวเอง ถ้าไม่ตรง (มีการอัปเดตระบบ) จะรีโหลดหน้าเอง
+const BUILD = 'v81'; // เลขเวอร์ชัน: จอไลฟ์เทียบกับของตัวเอง ถ้าไม่ตรง (มีการอัปเดตระบบ) จะรีโหลดหน้าเอง
 const DEF = { max: '10', jw: '100', vm: 'share', agg: 'avg', vmode: 'all', rank: '0', mode: 'current', hide: '0', pre: 'dash', big: 'country', ns: 'classic', bs: 'classic', nsPal: 'usa', nsCol: '', nsPos: 'l', preImg: '1', avgOnly: '0', noj: '{}', annWin: '0', annLbl: '[]', lblW: '', winN: '3', winSkip1: '1', introSec: '4', holdSec: '0', sumPer: '10', sumSec: '8', showPV: '1', showJN: '1', sumScale: '100', barScale: '100', cardScale: '100', annScale: '100', lang: 'th', showLogo: '0', showRound: '1', auto: '0', c1: '#e3b95a', c2: '#1c1006', c3: '#f4e9d3', round: '0', cur: '0', ann: '[]', annAt: '0', annI: '-1', annEnd: '0', qcfg: '{}', cgrp: '{}', bat: '{}', lnk: '{}', lkst: '0', rord: '[]', sumG: '0', annG: '', annSt: '[]', ord: '{}', vx: '{}', qv: '{}', annPre: '{}' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -580,11 +580,18 @@ async function adminAction(env, a, b, pg, role, me) {
       const ids = await ownIds(env, pg, b.ids); if (!rd) break;
       if (!ids.length) return bad('ยังไม่ได้ติ๊กผู้เข้ารอบ');
       const yes = new Set(ids), act = await activeIds(env, pg, rd.id);
+      // รางวัล Social Media ให้คนที่ตกรอบไปแล้ว: ล้างสถานะตกรอบของรอบก่อนๆ ให้กลับเข้ามา
+      const smId = +(jparse(s.qcfg, {})[rd.id] || {}).sm || 0; let back = [];
+      if (smId && yes.has(smId) && !act.includes(smId)) {
+        const before = new Set(await idsBefore(env, pg, rd.id));
+        back = (await db.prepare('SELECT round_id FROM results WHERE contestant_id=? AND is_out=1').bind(smId).all()).results.map(x => x.round_id).filter(r => before.has(r));
+      }
       // จดสถานะก่อนบันทึก ไว้ให้ปุ่มย้อนกลับ (ผลเข้า/ตกรอบเดิมของคนในรอบนี้ + ค่าตั้งจอประกาศ)
       try {
         const had = new Map((await db.prepare('SELECT contestant_id,is_out FROM results WHERE round_id=?').bind(rd.id).all()).results.map(x => [x.contestant_id, x.is_out ? 1 : 0]));
-        await setS(env, pg, 'undoQ', JSON.stringify({ rid: rd.id, at: Date.now(), res: act.map(cid => ({ cid, out: had.get(cid) || 0 })), set: undoSet(s) }));
+        await setS(env, pg, 'undoQ', JSON.stringify({ rid: rd.id, at: Date.now(), res: act.map(cid => ({ cid, out: had.get(cid) || 0 })), back, bc: smId, set: undoSet(s) }));
       } catch (e) {}
+      if (back.length) { await db.batch(back.map(r => db.prepare('UPDATE results SET is_out=0 WHERE round_id=? AND contestant_id=?').bind(r, smId))); act.push(smId); }
       if (act.length) await db.batch(act.map(cid => db.prepare('INSERT INTO results(round_id,contestant_id,revealed,is_out) VALUES(?,?,0,?) ON CONFLICT(round_id,contestant_id) DO UPDATE SET is_out=excluded.is_out').bind(rd.id, cid, yes.has(cid) ? 0 : 1)));
       break;
     }
@@ -757,6 +764,7 @@ async function adminAction(env, a, b, pg, role, me) {
       if (!rd || rd.id !== u.rid) return bad('ย้อนกลับไม่ได้แล้ว เพราะระบบไปรอบอื่นแล้ว');
       const rows = Array.isArray(u.res) ? u.res : [];
       if (rows.length) await db.batch(rows.map(r => db.prepare('UPDATE results SET is_out=? WHERE round_id=? AND contestant_id=?').bind(r.out ? 1 : 0, u.rid, r.cid)));
+      if (Array.isArray(u.back) && u.back.length) await db.batch(u.back.map(r => db.prepare('UPDATE results SET is_out=1 WHERE round_id=? AND contestant_id=?').bind(r, u.bc)));
       for (const k of Object.keys(U_KEYS)) if (u.set && u.set[k] != null) await setS(env, pg, k, u.set[k]);
       await setS(env, pg, 'undoQ', '{}');
       await logE(env, pg, who, rd.name, '-', 'ย้อนกลับการประกาศเข้ารอบ', null, null);
