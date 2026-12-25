@@ -86,18 +86,19 @@ export function qualPlan(p, rid) {
   const votesOf = c => { if (p.vmode !== 'round') return c.votes; return sumVotes(p, rs, c.id); };
   // รอบโหมดติ๊กเลือกคน: เรียงตามจำนวนกรรมการที่ติ๊กเลือกคนนี้ก่อน (เสมอ → คะแนนเฉลี่ย → โหวต → เลขที่)
   const pkDone = cfg.pk ? ((p.pkJ || {})[rid] || []).filter(id => actJ(p, rid).some(j => j.id === id)).length : 0;
-  const pool = p.C.filter(c => inR(p, rid, c)).map(c => {
+  // คนได้รางวัล Social Media เลือกได้ทุกคน ถ้าตกรอบไปแล้วจะถูกดึงกลับเข้ามา (back)
+  const pool = p.C.filter(c => inR(p, rid, c) || c.id === cfg.sm).map(c => {
     const s = cfg.pk ? {length: pkDone} : actJ(p, rid).map(j => gs(p, rid, c.id, j.id)).filter(x => x != null);
     const avs = rs.map(x => { const t = actJ(p, x.id).map(j => gs(p, x.id, c.id, j.id)).filter(v => v != null); return t.length ? t.reduce((a, b) => a + b, 0) / t.length : null; }).filter(v => v != null);
-    return {c, cnt: s.length, pk: cfg.pk ? (p.pk || {})[rid + ':' + c.id] || 0 : 0, avg: avs.length ? avs.reduce((a, b) => a + b, 0) / avs.length : null, votes: votesOf(c) ?? null};
+    return {c, back: !inR(p, rid, c), cnt: s.length, pk: cfg.pk ? (p.pk || {})[rid + ':' + c.id] || 0 : 0, avg: avs.length ? avs.reduce((a, b) => a + b, 0) / avs.length : null, votes: votesOf(c) ?? null};
   }).sort((a, b) => (b.pk - a.pk) || cmpDesc(rv4(a.avg), rv4(b.avg)) || cmpDesc(a.votes, b.votes) || a.c.no - b.c.no || a.c.id - b.c.id);
   const same = (a, b) => a.pk === b.pk && rv4(a.avg) === rv4(b.avg) && a.votes === b.votes;
-  const res = {cfg, from: from.map(x => x.name), pool, nj, sel: new Set(), tag: {}, tie: [], pvId: 0, pvIn: false, pvTie: [], pvNone: false, need: false, all: false, miss: pool.filter(x => x.cnt < nj).length};
+  const res = {cfg, from: from.map(x => x.name), pool, nj, sel: new Set(), tag: {}, tie: [], pvId: 0, pvIn: false, pvTie: [], pvNone: false, need: false, all: false, miss: pool.filter(x => !x.back && x.cnt < nj).length};
   if (!pool.length) return res;
   const gOn = !!cfg.gm && pool.some(x => grpOf(x.c));
   res.gm = gOn ? cfg.gm : ''; res.gOrder = []; res.byG = {};
-  if (!gOn && !cfg.n0) { res.need = true; pool.forEach(x => res.sel.add(x.c.id)); return res; }
-  if (!gOn && cfg.n0 >= pool.length) { res.all = true; pool.forEach(x => { res.sel.add(x.c.id); res.tag[x.c.id] = 'score'; }); return res; }
+  if (!gOn && !cfg.n0) { res.need = true; pool.forEach(x => { res.sel.add(x.c.id); if (x.back) res.tag[x.c.id] = 'sm'; }); return res; }
+  if (!gOn && cfg.n0 >= pool.length) { res.all = true; pool.forEach(x => { res.sel.add(x.c.id); res.tag[x.c.id] = x.back ? 'sm' : 'score'; }); return res; }
   if (gOn) { // โหมดคัดรายทวีป: ทวีปละ gn คน (รวมที่นั่ง Popular Vote ของทวีปนั้น) คะแนนสูงสุดตามลำดับ
     if (!cfg.gn) { res.need = true; pool.forEach(x => res.sel.add(x.c.id)); return res; }
     res.gOrder = grpList(cfg, pool.map(x => grpOf(x.c))); let allG = true, noPv = true;
@@ -117,7 +118,7 @@ export function qualPlan(p, rid) {
 function pickQ(pool, n, usePv, same, sm) {
   // Social Media: คนที่แอดมินเลือก ถ้าคะแนนไม่ถึง ได้ 1 ที่นั่ง (นับรวมใน n)
   const s = sm && pool.find(x => x.c.id === sm);
-  if (s && n > 0 && pool.indexOf(s) >= n) { const o = pickQ(pool.filter(x => x !== s), n - 1, usePv, same); o.sel.add(sm); o.tag[sm] = 'sm'; return o; }
+  if (s && n > 0 && (s.back || pool.indexOf(s) >= n)) { const o = pickQ(pool.filter(x => x !== s), n - 1, usePv, same); o.sel.add(sm); o.tag[sm] = 'sm'; return o; }
   const o = {sel: new Set(), tag: {}, tie: [], pvId: 0, pvIn: false, pvTie: [], pvNone: false, all: false};
   if (n >= pool.length) { o.all = true; pool.forEach(x => { o.sel.add(x.c.id); o.tag[x.c.id] = 'score'; }); return o; }
   let pv = null;
@@ -127,6 +128,7 @@ function pickQ(pool, n, usePv, same, sm) {
     else { const top = vs.filter(x => x.votes === mx); pv = top[0]; if (top.length > 1) o.pvTie = top.map(x => x.c.id); } // เสมอโหวตสูงสุด: เอาคนที่คะแนนกรรมการสูงกว่าก่อน (pool เรียงคะแนนอยู่แล้ว)
   }
   let list = pool, k = n;
+  if (n <= 0) pv = null;
   if (pv) { o.pvId = pv.c.id; if (pool.indexOf(pv) < n) o.pvIn = true; else { list = pool.filter(x => x !== pv); k = n - 1; } }
   list.slice(0, k).forEach(x => { o.sel.add(x.c.id); o.tag[x.c.id] = 'score'; });
   if (pv) { o.sel.add(pv.c.id); o.tag[pv.c.id] = o.pvIn ? 'pvin' : 'pv'; }
